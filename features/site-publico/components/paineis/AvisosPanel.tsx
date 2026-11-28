@@ -50,9 +50,9 @@ export function AvisosPanel() {
               <Link href={`/gravacoes/${info.gravacaoId}/admin`}>Abrir gravação</Link>
             </Button>
           </div>
-          {/* key: ao trocar de gravação (a IA concluiu outra ou a atual foi reprocessada), o estado dos campos recomeça */}
+          {/* key: gravação + carimbo do processamento da IA; se a IA concluiu outra gravação ou reprocessou esta, o estado dos campos recomeça e o Salvar não grava a lista antiga */}
           <AvisosCuradoria
-            key={info.gravacaoId}
+            key={`${info.gravacaoId}:${info.iaProcessadoEm ?? 0}`}
             gravacaoId={info.gravacaoId}
             avisos={info.avisos}
           />

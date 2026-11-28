@@ -141,12 +141,14 @@ export const migrarIaParaTabela = internalMutation({
  * atual de `publicadoNoSite` e se sera alterado. Com `aplicar: true`: grava
  * `publicadoNoSite: false` nos que nao estao com `false` (em todos, ou so nos
  * `ids` informados) e registra auditoria (campo alterado + motivo) para cada um.
- * Idempotente: rodar de novo nao grava nada.
+ * Aplicar roda UMA vez so. Depois disso, so a simulacao (para conferir) e
+ * `ids` para casos pontuais: uma segunda aplicacao sem `ids` despublicaria
+ * eventos que uma pessoa republicou de proposito no painel Agenda.
  *
  * Leitura: nao ha indice por `origem`, entao le a tabela inteira pelo indice
  * by_data e seleciona em memoria (sem `.filter()` de banco). Volume (estimado,
  * nao medido em producao): o calendario de uma igreja tem ordem de centenas de
- * eventos no total; a funcao roda so por linha de comando, uma ou duas vezes, e
+ * eventos no total; a funcao roda so por linha de comando, poucas vezes (uma aplicacao), e
  * cabe folgado no limite de uma transacao.
  *
  * Simular: npx convex run gravacoes/migrations:despublicarEventosAvisoIa --prod

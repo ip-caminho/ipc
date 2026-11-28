@@ -515,6 +515,7 @@ describe("curadoria de avisos e painel do membro apontam para a mesma gravacao",
         data: "2026-05-31",
         status: "RASCUNHO",
         iaStatus: "CONCLUIDO",
+        iaProcessadoEm: 1_780_000_000_000,
         iaAvisos: avisos,
       }),
     );
@@ -535,6 +536,7 @@ describe("curadoria de avisos e painel do membro apontam para a mesma gravacao",
     const membro = await admin.query(api.gravacoes.queries.getLatestAvisos, {});
 
     expect(curadoria?.gravacaoId).toBe(rascunhoId);
+    expect(curadoria?.iaProcessadoEm).toBe(1_780_000_000_000);
     expect(membro?.gravacaoId).toBe(rascunhoId);
   });
 });

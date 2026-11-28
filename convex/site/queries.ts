@@ -36,6 +36,10 @@ export const getGravacaoDoSite = query({
       data: culto.data,
       titulo: culto.titulo,
       avisos: culto.iaAvisos ?? [],
+      // Carimbo da ultima conclusao da IA nesta gravacao: o painel o usa na key
+      // do formulario, para um reprocessamento da MESMA gravacao reiniciar os
+      // campos. A correcao manual (corrigirAvisosCulto) nao grava carimbo.
+      iaProcessadoEm: culto.iaProcessadoEm ?? null,
     };
   },
 });
