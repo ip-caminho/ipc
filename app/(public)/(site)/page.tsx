@@ -11,12 +11,11 @@ import { InscricaoCard } from "@features/site-publico/components/InscricaoCard";
 import { RetiroCard } from "@features/site-publico/components/RetiroCard";
 import { TurmaCardPublico } from "@features/site-publico/components/TurmaCardPublico";
 import { CultoCountdown } from "@features/site-publico/components/CultoCountdown";
-import { SITE_TEXTOS_DEFAULTS } from "@features/site-publico/lib/igreja";
+import { IGREJA_DEFAULTS, SITE_DESCRICAO, resolverTextosHero } from "@features/site-publico/lib/igreja";
 
 export const metadata: Metadata = {
   title: "Igreja Presbiteriana do Caminho — São Paulo",
-  description:
-    "Cultos, agenda da semana e inscrições da Igreja Presbiteriana do Caminho. Domingos, 10h, em Vila Mariana, São Paulo.",
+  description: SITE_DESCRICAO,
 };
 
 // Conteúdo da semana muda com frequência moderada — revalida a cada 5 min.
@@ -39,8 +38,7 @@ export default async function HomePage() {
     getTurmasAbertas(),
     getTextosSitePublic(),
   ]);
-  const heroTitulo = textos.heroTitulo || SITE_TEXTOS_DEFAULTS.heroTitulo;
-  const heroSub = textos.heroSub || SITE_TEXTOS_DEFAULTS.heroSub;
+  const hero = resolverTextosHero(textos);
   const proximoCulto = agenda.find((e) => e.tipo === "culto");
   const numInscricoes = inscricoes.length + retiros.length + turmas.length;
   // Agenda resumida no hero: o próximo culto UMA vez + eventos especiais. O
@@ -58,9 +56,12 @@ export default async function HomePage() {
       <section className="hub-hero">
         <div className="wrap-wide hub-hero-grid" data-has-aside={temAgenda}>
           <div className="hub-hero-main">
-            <p className="eyebrow">Igreja Presbiteriana do Caminho · São Paulo</p>
-            <h1>{heroTitulo}</h1>
-            <p className="sub">{heroSub}</p>
+            {/* Título = nome da igreja: a linha de apoio só diz a cidade. */}
+            <p className="eyebrow">
+              {hero.tituloPadrao ? "São Paulo" : `${IGREJA_DEFAULTS.nome} · São Paulo`}
+            </p>
+            <h1>{hero.titulo}</h1>
+            {hero.sub && <p className="sub">{hero.sub}</p>}
             {proximoCulto && (
               <CultoCountdown
                 data={proximoCulto.data}
@@ -108,18 +109,15 @@ export default async function HomePage() {
           <div className="atalhos">
             <Link href="/agenda" className="atalho">
               <span className="t">Agenda →</span>
-              <span className="d">Cultos, PGs e eventos da comunidade.</span>
             </Link>
             <Link href="/visite" className="atalho">
               <span className="t">Visite →</span>
-              <span className="d">Endereço, horário e o que esperar.</span>
             </Link>
             <Link href="/inscricoes" className="atalho">
               <span className="t">
                 Inscrições →
                 {numInscricoes > 0 && <span className="badge">{numInscricoes} aberta{numInscricoes > 1 ? "s" : ""}</span>}
               </span>
-              <span className="d">Retiros, cursos e atividades.</span>
             </Link>
           </div>
         </div>

@@ -6,8 +6,6 @@ export const SITE_URL =
 
 export const IGREJA_SEO = {
   nome: "Igreja Presbiteriana do Caminho",
-  descricao:
-    "Uma comunidade bíblica de discipulado, participando da missão de Deus neste mundo. Presbiteriana, em São Paulo.",
   email: "ipdocaminho@gmail.com",
   endereco: {
     rua: "Rua Pedra Azul, 674A",
@@ -26,7 +24,6 @@ export function churchJsonLd() {
     "@context": "https://schema.org",
     "@type": "Church",
     name: IGREJA_SEO.nome,
-    description: IGREJA_SEO.descricao,
     url: SITE_URL,
     email: IGREJA_SEO.email,
     address: {
