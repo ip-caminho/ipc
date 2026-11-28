@@ -313,6 +313,7 @@ const CONTEXT_MAP: Record<string, PageContext> = {
       "Audio via player global persistente (botao Ouvir sermao / Audio completo)",
       "Botao Compartilhar (ShareGravacaoButton): so com gravacoes:share e gravacao PUBLICADO; gera link publico /g/<codigo> (revogavel)",
       "Mobile: com audio e IA ainda nao CONCLUIDO mostra botao desabilitado 'Audio em preparacao'",
+      "Resumo e descricao suspensos (#383): a tela nao mostra; getById so entrega resumo, descricao, transcricao e resultado IA a quem tem gravacoes:update ou gravacoes:process_ai",
     ],
   },
   "/g/[token]": {
@@ -329,6 +330,7 @@ const CONTEXT_MAP: Record<string, PageContext> = {
       "Rota PUBLICA (sem login) — listada em isPublicRoute no middleware.ts",
       "Mostra UMA gravacao por shareToken; so PUBLICADO; revogada/rascunho -> 'Link indisponivel'",
       "Permissao de gerar/revogar: gravacoes:share (nenhum papel concede; admin via wildcard; demais via matriz)",
+      "Resumo e descricao suspensos (#383): getCompartilhada nao devolve e a pagina nao mostra (descricao do envio publico /subir-audio tambem some)",
     ],
   },
   "/gravacoes/[id]/admin": {
@@ -363,6 +365,7 @@ const CONTEXT_MAP: Record<string, PageContext> = {
       "SegmentEditor: ajustar inicioSermao/fimSermao/inicioAvisos/fimAvisos",
       "Audio completo via player global (botao play)",
       "Mobile: header compacto (titulo + status IA + menu de acoes); Salvar (dados e avisos) em StickyActionBar so quando ha alteracao (dirty)",
+      "Resumo e descricao suspensos (#383): o pipeline nao gera mais (updateIaStatus descarta) e reprocessar preserva o que ja esta guardado; os campos continuam visiveis e editaveis aqui, unico lugar onde aparecem",
     ],
   },
   "/admin/permissoes": {
