@@ -5,7 +5,6 @@ import { AgendaClient } from "@features/site-publico/components/AgendaClient";
 
 export const metadata: Metadata = {
   title: "Agenda — IPC",
-  description: "Cultos, eventos e encontros da Igreja Presbiteriana do Caminho.",
 };
 
 // Agenda muda mais que a info da igreja, mas tolera 15 min de defasagem.
@@ -21,7 +20,6 @@ export default async function AgendaPage() {
           <div className="page-intro" style={{ padding: 0 }}>
             <p className="eyebrow">Igreja Presbiteriana do Caminho · São Paulo</p>
             <h1>Agenda</h1>
-            <p className="sub">Cultos, encontros e eventos da nossa comunidade.</p>
           </div>
 
           {/* useQueryState (nuqs) precisa de Suspense boundary */}

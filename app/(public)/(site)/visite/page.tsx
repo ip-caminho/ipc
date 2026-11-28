@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
-import Conteudo from "@/content/visite.mdx";
 import { MDXLayout } from "@features/site-publico/components/MDXLayout";
-import { CeiaQuote } from "@features/site-publico/components/CeiaQuote";
 import { getIgrejaInfoPublic } from "@features/site-publico/lib/data";
 import { IGREJA_DEFAULTS, formatHorarios } from "@features/site-publico/lib/igreja";
 
 export const metadata: Metadata = {
   title: "Visite — IPC",
-  description:
-    "Como nos visitar: endereço, horário e o que esperar de um culto na Igreja Presbiteriana do Caminho.",
 };
 
 // Dados da igreja mudam raramente; lê de getIgrejaInfo (editável no painel) com
@@ -27,9 +23,6 @@ export default async function VisitePage() {
       <h1 className="mt-3 font-[family-name:var(--font-spectral)] text-[length:clamp(1.9rem,4.5vw,2.5rem)] font-semibold leading-[1.14] tracking-[-0.015em] text-[color:var(--text-strong)]">
         Visite
       </h1>
-      <p className="mt-4 max-w-[46ch] font-[family-name:var(--font-spectral)] text-[length:var(--text-lg)] italic text-[color:var(--text-muted)]">
-        Estamos esperando você.
-      </p>
 
       <dl className="mt-8 grid grid-cols-1 gap-6 border-y border-[color:var(--border-subtle)] py-8 sm:grid-cols-2">
         <div>
@@ -53,13 +46,6 @@ export default async function VisitePage() {
           </a>
         </div>
       </dl>
-
-      <Conteudo />
-
-      <CeiaQuote>
-        Celebramos a Ceia do Senhor em comunidade. Se você está nos visitando,
-        ficaremos felizes em conversar com você sobre como participar.
-      </CeiaQuote>
     </MDXLayout>
   );
 }

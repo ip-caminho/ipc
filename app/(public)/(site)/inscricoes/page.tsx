@@ -10,8 +10,6 @@ import { TurmaCardPublico } from "@features/site-publico/components/TurmaCardPub
 
 export const metadata: Metadata = {
   title: "Inscrições — IPC",
-  description:
-    "Inscrições abertas para eventos, retiros e atividades da Igreja Presbiteriana do Caminho.",
 };
 
 export const revalidate = 300;
@@ -31,7 +29,6 @@ export default async function InscricoesPage() {
           <div className="page-intro" style={{ padding: 0 }}>
             <p className="eyebrow">Igreja Presbiteriana do Caminho · São Paulo</p>
             <h1>Inscrições</h1>
-            <p className="sub">Retiros, cursos e atividades com inscrição aberta.</p>
           </div>
 
           <div style={{ marginTop: "var(--space-10)" }}>
