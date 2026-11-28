@@ -1,6 +1,8 @@
 import { internalMutation } from "../_generated/server";
 import { v } from "convex/values";
 import { extrairFrases } from "./iaHelpers";
+import { getSaoPauloDateString } from "../_shared/datetime";
+import { createActionAuditLog, createFieldAuditLogs } from "../_shared/auditHelpers";
 
 // Lazy-load to avoid TS2589 "type instantiation excessively deep"
 function getMigrarIaRef() {
@@ -121,5 +123,78 @@ export const migrarIaParaTabela = internalMutation({
 
     console.log(`migrarIaParaTabela: ${movidos} movidos neste lote, isDone=${page.isDone}`);
     return { movidos, isDone: page.isDone };
+  },
+});
+
+/**
+ * Despublica do site os eventos criados pela IA (origem "aviso-ia") de hoje em
+ * diante (#382). Eventos de pessoa e eventos passados nao sao tocados.
+ *
+ * Sem `aplicar`: so lista (simulacao) — id, titulo, data, valor atual de
+ * `publicadoNoSite` e se sera alterado. Com `aplicar: true`: grava
+ * `publicadoNoSite: false` nos que nao estao com `false` (em todos, ou so nos
+ * `ids` informados) e registra auditoria (campo alterado + motivo) para cada um.
+ * Idempotente: rodar de novo nao grava nada. Nao ha indice por `origem`, entao
+ * le o intervalo do indice by_data (de hoje em diante) e seleciona em memoria.
+ *
+ * Simular: npx convex run gravacoes/migrations:despublicarEventosAvisoIa --prod
+ * Aplicar: npx convex run gravacoes/migrations:despublicarEventosAvisoIa '{"aplicar":true}' --prod
+ */
+export const despublicarEventosAvisoIa = internalMutation({
+  args: {
+    aplicar: v.optional(v.boolean()),
+    ids: v.optional(v.array(v.id("calendarioEventos"))),
+  },
+  handler: async (ctx, { aplicar, ids }) => {
+    // Mesmo "hoje" e mesmo intervalo da agenda publica (convex/public/agenda.ts)
+    const hoje = getSaoPauloDateString();
+    const futuros = await ctx.db
+      .query("calendarioEventos")
+      .withIndex("by_data", (q) => q.gte("data", hoje))
+      .collect();
+    const eventosIa = futuros.filter((e) => e.origem === "aviso-ia");
+
+    const escolhidos = ids ? new Set<string>(ids) : null;
+    const deveAlterar = (e: (typeof eventosIa)[number]) =>
+      e.publicadoNoSite !== false && (!escolhidos || escolhidos.has(e._id));
+
+    const eventos = eventosIa.map((e) => ({
+      id: e._id,
+      titulo: e.titulo,
+      data: e.data,
+      publicadoNoSite: e.publicadoNoSite ?? null,
+      alterar: deveAlterar(e),
+    }));
+
+    // Ids informados que nao sao evento da IA de hoje em diante (de pessoa,
+    // passado ou inexistente): ignorados, so reportados.
+    const idsIgnorados = ids
+      ? ids.filter((id) => !eventosIa.some((e) => e._id === id))
+      : [];
+
+    let alterados = 0;
+    if (aplicar) {
+      for (const e of eventosIa) {
+        if (!deveAlterar(e)) continue;
+        await ctx.db.patch(e._id, { publicadoNoSite: false });
+        await createFieldAuditLogs(
+          ctx,
+          e,
+          { ...e, publicadoNoSite: false },
+          "calendarioEventos",
+          e._id,
+        );
+        await createActionAuditLog(ctx, "UPDATE", "calendarioEventos", e._id, {
+          field: "motivo",
+          to: "correção em lote #382, linha de comando",
+        });
+        alterados++;
+      }
+    }
+
+    console.log(
+      `despublicarEventosAvisoIa: ${eventos.length} eventos da IA de ${hoje} em diante, aplicar=${!!aplicar}, alterados=${alterados}`,
+    );
+    return { aplicar: !!aplicar, hoje, eventos, idsIgnorados, alterados };
   },
 });
