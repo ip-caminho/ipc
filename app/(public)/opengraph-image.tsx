@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og";
+import { IGREJA_DEFAULTS } from "@features/site-publico/lib/igreja";
+import { IGREJA_SEO } from "@features/site-publico/lib/seo";
 
 // OG image compartilhada da área pública (WhatsApp é o canal principal da igreja).
 export const alt = "Igreja Presbiteriana do Caminho — São Paulo";
@@ -28,7 +30,7 @@ export default function OpengraphImage() {
             color: "#8A8A8A",
           }}
         >
-          Igreja Presbiteriana do Caminho · São Paulo
+          São Paulo
         </div>
         <div
           style={{
@@ -40,8 +42,7 @@ export default function OpengraphImage() {
             maxWidth: 920,
           }}
         >
-          <span>Uma comunidade bíblica de discipulado,</span>
-          <span>participando da missão de Deus neste mundo.</span>
+          <span>{IGREJA_DEFAULTS.nome}</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 24 }}>
           <div
@@ -54,7 +55,7 @@ export default function OpengraphImage() {
           >
             ipc
           </div>
-          <span style={{ color: "#8A8A8A" }}>Presbiteriana reformada · Westminster, 1647</span>
+          <span style={{ color: "#8A8A8A" }}>{`${IGREJA_DEFAULTS.horario} · ${IGREJA_SEO.endereco.rua} — ${IGREJA_SEO.endereco.bairro}`}</span>
         </div>
       </div>
     ),
