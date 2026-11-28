@@ -5,6 +5,7 @@ import type { Doc } from "../../_generated/dataModel";
 import schema from "../../schema";
 import { modules } from "../../test.setup";
 import { extrairFrases } from "../iaHelpers";
+import { as, seedUser } from "../../__tests__/helpers";
 
 async function seedAdmin(t: ReturnType<typeof convexTest>) {
   const userId = await t.run(async (ctx) => ctx.db.insert("users", {}));
@@ -135,6 +136,29 @@ describe("gravacoesIA (campos pesados separados)", () => {
     expect("iaResultado" in recentes[0]).toBe(false);
   });
 
+  it("list e listRecentesByTipo nao retornam resumo, descricao nem iaFrases (#383)", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await seedAdmin(t);
+    await seedSermao(t, {
+      resumo: "Resumo da IA",
+      descricao: "Descricao da IA",
+      iaFrases: ["Frase 1", "Frase 2"],
+    });
+
+    const lista = await admin.query(api.gravacoes.queries.list, {});
+    expect(lista).toHaveLength(1);
+    const recentes = await admin.query(api.gravacoes.queries.listRecentesByTipo, {
+      tipo: "SERMAO",
+    });
+    expect(recentes).toHaveLength(1);
+    for (const item of [lista[0], recentes[0]]) {
+      expect(item.titulo).toBe("Sermao Teste");
+      expect("resumo" in item).toBe(false);
+      expect("descricao" in item).toBe(false);
+      expect("iaFrases" in item).toBe(false);
+    }
+  });
+
   it("migrarIaParaTabela move campos legados e limpa a gravacao", async () => {
     const t = convexTest(schema, modules);
     const id = await seedSermao(t, { iaTranscricao: "legado", iaResultado: RESULTADO });
@@ -167,5 +191,86 @@ describe("gravacoesIA (campos pesados separados)", () => {
         .collect();
       expect(outras).toHaveLength(0);
     });
+  });
+});
+
+describe("getById entrega textos de IA so a quem gerencia (#383)", () => {
+  const COMPLETA = {
+    resumo: "Resumo da IA",
+    descricao: "Descricao da IA",
+    iaFrases: ["Frase 1"],
+  };
+
+  async function seedComTextos(t: ReturnType<typeof convexTest>, legado = false) {
+    const id = await seedSermao(
+      t,
+      legado ? { ...COMPLETA, iaTranscricao: "legado", iaResultado: RESULTADO } : COMPLETA
+    );
+    if (!legado) {
+      await t.run(async (ctx) => {
+        await ctx.db.insert("gravacoesIA", {
+          gravacaoId: id,
+          transcricao: "trans",
+          resultado: RESULTADO,
+        });
+      });
+    }
+    return id;
+  }
+
+  it("membro (so gravacoes:read) recebe a gravacao sem os textos de IA", async () => {
+    const t = convexTest(schema, modules);
+    const userId = await seedUser(t, { role: "membro", permissions: ["gravacoes:read"] });
+    const id = await seedComTextos(t);
+
+    const g = await as(t, userId).query(api.gravacoes.queries.getById, { id });
+    expect(g!.titulo).toBe("Sermao Teste");
+    for (const campo of ["resumo", "descricao", "iaTranscricao", "iaResultado", "iaFrases"]) {
+      expect(campo in g!).toBe(false);
+    }
+  });
+
+  it("membro tambem nao recebe os campos legados do proprio documento", async () => {
+    const t = convexTest(schema, modules);
+    const userId = await seedUser(t, { role: "membro", permissions: ["gravacoes:read"] });
+    const id = await seedComTextos(t, true);
+
+    const g = await as(t, userId).query(api.gravacoes.queries.getById, { id });
+    expect(g!.titulo).toBe("Sermao Teste");
+    for (const campo of ["resumo", "descricao", "iaTranscricao", "iaResultado", "iaFrases"]) {
+      expect(campo in g!).toBe(false);
+    }
+  });
+
+  it("quem so tem gravacoes:process_ai recebe os textos", async () => {
+    const t = convexTest(schema, modules);
+    const userId = await seedUser(t, { role: "obreiro", permissions: ["gravacoes:process_ai"] });
+    const id = await seedComTextos(t);
+
+    const g = await as(t, userId).query(api.gravacoes.queries.getById, { id });
+    expect(g!.resumo).toBe("Resumo da IA");
+    expect(g!.descricao).toBe("Descricao da IA");
+    expect(g!.iaTranscricao).toBe("trans");
+    expect(g!.iaResultado).toEqual(RESULTADO);
+  });
+
+  it("quem so tem gravacoes:update recebe os textos", async () => {
+    const t = convexTest(schema, modules);
+    const userId = await seedUser(t, { role: "secretaria", permissions: ["gravacoes:update"] });
+    const id = await seedComTextos(t);
+
+    const g = await as(t, userId).query(api.gravacoes.queries.getById, { id });
+    expect(g!.resumo).toBe("Resumo da IA");
+    expect(g!.descricao).toBe("Descricao da IA");
+    expect(g!.iaTranscricao).toBe("trans");
+    expect(g!.iaResultado).toEqual(RESULTADO);
+  });
+
+  it("sem login continua negando", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedComTextos(t);
+    await expect(t.query(api.gravacoes.queries.getById, { id })).rejects.toThrow(
+      /Not authenticated/
+    );
   });
 });

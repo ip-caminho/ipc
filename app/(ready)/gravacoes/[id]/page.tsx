@@ -40,7 +40,6 @@ export default function GravacaoDetailPage() {
   const globalPlayer = useAudioPlayer();
   const offline = useOfflineOpcional();
   const [highlightId, setHighlightId] = useState<string | null>(null);
-  const [resumoExpanded, setResumoExpanded] = useState(false);
 
   if (gravacao === undefined) {
     return <Skeleton className="h-96 w-full max-w-2xl mx-auto" />;
@@ -127,31 +126,6 @@ export default function GravacaoDetailPage() {
               {gravacao.textoBase && <> · {gravacao.textoBase}</>}
             </p>
           </div>
-
-          {/* 2. Descrição */}
-          {gravacao.resumo && (
-            <div>
-              <div className="relative">
-                <p className={cn(
-                  "text-base md:text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap",
-                  !resumoExpanded && "line-clamp-4",
-                )}>
-                  {gravacao.resumo}
-                </p>
-                {!resumoExpanded && gravacao.resumo.length > 300 && (
-                  <div className="absolute bottom-0 inset-x-0 h-10 bg-gradient-to-t from-background to-transparent pointer-events-none" />
-                )}
-              </div>
-              {gravacao.resumo.length > 300 && (
-                <button
-                  onClick={() => setResumoExpanded(!resumoExpanded)}
-                  className="text-sm text-muted-foreground underline underline-offset-2 mt-1.5 hover:text-foreground transition-colors min-h-[44px]"
-                >
-                  {resumoExpanded ? "Ver menos" : "Ver mais"}
-                </button>
-              )}
-            </div>
-          )}
 
           {/* Botão de áudio + guardar no aparelho (mobile) */}
           {hasAudio && (

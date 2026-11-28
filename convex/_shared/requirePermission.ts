@@ -112,6 +112,21 @@ export async function checkPermission(ctx: any, permission: string) {
 }
 
 /**
+ * Variante silenciosa de requireAnyPermission: retorna null em vez de lançar.
+ * Uma só carga de autenticação/papel para várias permissões.
+ */
+export async function checkAnyPermission(ctx: any, permissions: string[]) {
+  const ctxData = await loadAuthAndPerms(ctx);
+  if (!ctxData) return null;
+  const { userId, membro, perms } = ctxData;
+
+  for (const p of permissions) {
+    if (await allows(ctx, membro, perms, p)) return { userId, membro };
+  }
+  return null;
+}
+
+/**
  * Como requirePermission, mas aceita qualquer uma de várias permissões.
  * Útil para queries compartilhadas entre fluxos (ex: "membros:read" OU
  * "diretorio:read").

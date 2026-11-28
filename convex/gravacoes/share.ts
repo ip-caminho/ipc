@@ -88,8 +88,6 @@ export const getCompartilhada = query({
         tipo: g.tipo,
         data: g.data,
         pregadorNome,
-        descricao: g.descricao ?? null,
-        resumo: g.resumo ?? null,
         audioUrl: g.audioUrl ?? null,
         inicioConteudo: g.inicioConteudo,
         fimConteudo: g.fimConteudo,

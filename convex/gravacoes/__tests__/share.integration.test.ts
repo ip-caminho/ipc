@@ -18,7 +18,11 @@ async function seedUser(t: ReturnType<typeof convexTest>, role: string) {
   return t.withIdentity({ subject: `${userId}|s` });
 }
 
-async function gravacao(t: ReturnType<typeof convexTest>, status: string) {
+async function gravacao(
+  t: ReturnType<typeof convexTest>,
+  status: string,
+  extra: Record<string, unknown> = {}
+) {
   return t.run(async (ctx) =>
     ctx.db.insert("gravacoes", {
       titulo: "Sermao X",
@@ -26,6 +30,7 @@ async function gravacao(t: ReturnType<typeof convexTest>, status: string) {
       data: "2026-06-01",
       status,
       audioUrl: "https://cdn.yhc.com.br/gravacoes-audio/x.mp3",
+      ...extra,
     } as any)
   );
 }
@@ -51,6 +56,29 @@ describe("compartilhar gravacao", () => {
     await admin.mutation(api.gravacoes.share.revogarShareLink, { gravacaoId: gId });
     const pub2 = await t.query(api.gravacoes.share.getCompartilhada, { codigo: token });
     expect(pub2.valido).toBe(false);
+  });
+
+  it("pagina publica nao devolve resumo nem descricao (#383)", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await seedUser(t, "admin");
+    const comResumo = await gravacao(t, "PUBLICADO", {
+      resumo: "Resumo escrito pela IA",
+      descricao: "Descricao escrita pela IA",
+    });
+    // Rascunho do /subir-audio publicado: a descricao e "Enviado por ..."
+    const soDescricao = await gravacao(t, "PUBLICADO", {
+      descricao: "Enviado por Fulano. Culto de domingo",
+    });
+
+    for (const gId of [comResumo, soDescricao]) {
+      const { token } = await admin.mutation(api.gravacoes.share.gerarShareLink, { gravacaoId: gId });
+      const pub = await t.query(api.gravacoes.share.getCompartilhada, { codigo: token });
+      expect(pub.valido).toBe(true);
+      if (!pub.valido) throw new Error("link deveria ser valido");
+      expect(pub.gravacao.titulo).toBe("Sermao X");
+      expect("resumo" in pub.gravacao).toBe(false);
+      expect("descricao" in pub.gravacao).toBe(false);
+    }
   });
 
   it("nao compartilha rascunho", async () => {

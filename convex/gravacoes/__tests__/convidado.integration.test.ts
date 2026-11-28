@@ -26,6 +26,9 @@ async function seedGravacaoPublicada(t: ReturnType<typeof convexTest>, titulo: s
       data: "2026-06-01",
       status: "PUBLICADO",
       audioUrl: "https://cdn.yhc.com.br/gravacoes-audio/x.mp3",
+      // Textos de IA suspensos (#383): nao podem chegar ao convidado
+      resumo: "Resumo escrito pela IA",
+      descricao: "Descricao escrita pela IA",
     } as any)
   );
 }
@@ -71,6 +74,10 @@ describe("link de convidado", () => {
     const ok = await t.query(api.gravacoes.publico.listConvidado, { codigo: token });
     expect(ok.valido).toBe(true);
     expect(ok.gravacoes.map((g: any) => g.titulo)).toEqual(["Sermao Publicado"]);
+    for (const g of ok.gravacoes) {
+      expect("resumo" in g).toBe(false);
+      expect("descricao" in g).toBe(false);
+    }
 
     // Revogar → nega de novo
     await admin.mutation(api.appConfig.mutations.revogarTokenConvidado, {});

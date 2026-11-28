@@ -2,13 +2,30 @@ import { query } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { checkPermission, requirePermission } from "../_shared/requirePermission";
+import {
+  checkAnyPermission,
+  checkPermission,
+  requirePermission,
+} from "../_shared/requirePermission";
 
-// Remove os campos pesados legados (pre-migracao) do payload das listas
-function semCamposPesados<T extends { iaTranscricao?: unknown; iaResultado?: unknown }>(g: T) {
-  const { iaTranscricao, iaResultado, ...leve } = g;
+// Remove do payload das listas os campos pesados legados (pre-migracao) e os
+// textos de IA que nenhuma lista usa: resumo e descricao (suspensos, #383) e
+// iaFrases (frase-chave + 14 frases por item)
+function semCamposPesados<
+  T extends {
+    iaTranscricao?: unknown;
+    iaResultado?: unknown;
+    resumo?: unknown;
+    descricao?: unknown;
+    iaFrases?: unknown;
+  },
+>(g: T) {
+  const { iaTranscricao, iaResultado, resumo, descricao, iaFrases, ...leve } = g;
   void iaTranscricao;
   void iaResultado;
+  void resumo;
+  void descricao;
+  void iaFrases;
   return leve;
 }
 
@@ -165,7 +182,14 @@ export const listRecentesByTipo = query({
 export const getById = query({
   args: { id: v.id("gravacoes") },
   handler: async (ctx, { id }) => {
-    await requirePermission(ctx, "gravacoes:read");
+    // Resumo, descricao, transcricao e resultado da IA so vao para quem abre a
+    // tela de edicao (#383). Quem gerencia paga uma checagem; o membro, duas.
+    const gerencia = await checkAnyPermission(ctx, [
+      "gravacoes:update",
+      "gravacoes:process_ai",
+    ]);
+    if (!gerencia) await requirePermission(ctx, "gravacoes:read");
+
     const gravacao = await ctx.db.get(id);
     if (!gravacao) return null;
 
@@ -184,6 +208,21 @@ export const getById = query({
       if (serie) {
         serieInfo = { nome: serie.nome };
       }
+    }
+
+    if (!gerencia) {
+      // Sem os textos de IA, e sem nem ler gravacoesIA (documento pesado).
+      // undefined e descartado na serializacao: a chave nao chega ao cliente.
+      return {
+        ...gravacao,
+        resumo: undefined,
+        descricao: undefined,
+        iaTranscricao: undefined,
+        iaResultado: undefined,
+        iaFrases: undefined,
+        pregadorInfo,
+        serieInfo,
+      };
     }
 
     // Transcricao/resultado moram em gravacoesIA; fallback aos campos legados

@@ -77,16 +77,6 @@ export default function GravacaoPublicaPage() {
         ) : (
           <p className="text-sm text-muted-foreground">Áudio indisponível.</p>
         )}
-
-        {(g.resumo || g.descricao) && (
-          <Card>
-            <CardContent className="p-4">
-              <p className="whitespace-pre-line text-sm text-muted-foreground">
-                {g.resumo || g.descricao}
-              </p>
-            </CardContent>
-          </Card>
-        )}
       </main>
     </div>
   );
