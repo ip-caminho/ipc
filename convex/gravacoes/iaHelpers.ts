@@ -20,6 +20,39 @@ export function extrairFrases(resultado: unknown): string[] | undefined {
   return frases.length > 0 ? frases : undefined;
 }
 
+// Textos de IA suspensos do site (#383): o pipeline nao os gera mais, mas o que
+// ja esta guardado no resultado bruto nao pode se perder.
+const TEXTOS_SUSPENSOS = ["resumo", "descricao"] as const;
+
+function ehObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+/**
+ * Devolve o resultado da IA sem as chaves `resumo` e `descricao`. Valor que
+ * nao e objeto passa sem mudanca.
+ */
+export function semTextosSuspensos<T>(resultado: T): T {
+  if (!ehObjeto(resultado)) return resultado;
+  const copia: Record<string, unknown> = { ...resultado };
+  for (const chave of TEXTOS_SUSPENSOS) delete copia[chave];
+  return copia as T;
+}
+
+/**
+ * Copia para o resultado novo o `resumo` e a `descricao` do resultado anterior,
+ * quando existirem (o anterior vence). Sem anterior, ou sem os campos, o novo
+ * volta sem chave acrescentada.
+ */
+export function preservarTextosSuspensos<T>(novo: T, anterior: unknown): T {
+  if (!ehObjeto(novo) || !ehObjeto(anterior)) return novo;
+  const copia: Record<string, unknown> = { ...novo };
+  for (const chave of TEXTOS_SUSPENSOS) {
+    if (anterior[chave] !== undefined) copia[chave] = anterior[chave];
+  }
+  return copia as T;
+}
+
 // Stopwords PT curtas ignoradas na comparacao de titulos de avisos.
 const STOPWORDS_TITULO = new Set([
   "de", "da", "do", "dos", "das", "e", "o", "a", "os", "as",

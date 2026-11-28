@@ -14,13 +14,11 @@ const GENERIC_ANALYSIS_PROMPT = `Você é um analista de conteúdo cristão refo
 4. **pontosChave**: array com 3-5 pontos principais (frases curtas e objetivas)
 5. **aplicacaoPratica**: array com 2-4 aplicações práticas para o ouvinte
 6. **fraseChave**: a frase mais impactante (citação direta)
-7. **resumo**: string com um resumo em 2-4 parágrafos.
-8. **descricao**: descrição curta em no máximo 2 frases. Sem emojis.
-9. **frasesRedesSociais**: array com exatamente 14 frases marcantes para posts em redes sociais. Cada frase entre 100-280 caracteres, sem emojis.
-10. **descricoesInstagram**: array com exatamente 14 descrições para posts do Instagram. Cada descrição com 2-4 linhas, 3-5 hashtags e um call-to-action. Sem emojis.
-11. **tags**: array com 3-8 tags relevantes (ex: "graça", "estudo", "oração"). Palavras simples, sem hashtag.
-12. **inicioConteudo**: número em segundos indicando onde o conteúdo efetivo COMEÇA. Inclua saudação, apresentação do tema e leitura bíblica como parte do conteúdo — eles fazem parte do estudo/palestra. Pule apenas silêncio, verificação de microfone, conversas paralelas antes de começar, ou qualquer fala que não pertença ao estudo/palestra. Se começa logo no início, retorne 0. Use os timestamps [MM:SS (Xs)] no início de cada parágrafo — use o valor em segundos entre parênteses.
-13. **fimConteudo**: número em segundos indicando onde o conteúdo efetivo TERMINA. Inclua conclusões, oração final dentro do conteúdo e agradecimentos relacionados. Exclua apenas silêncio final, despedidas triviais, conversas paralelas depois do encerramento. Se o conteúdo vai até o final da gravação, retorne null.
+7. **frasesRedesSociais**: array com exatamente 14 frases marcantes para posts em redes sociais. Cada frase entre 100-280 caracteres, sem emojis.
+8. **descricoesInstagram**: array com exatamente 14 descrições para posts do Instagram. Cada descrição com 2-4 linhas, 3-5 hashtags e um call-to-action. Sem emojis.
+9. **tags**: array com 3-8 tags relevantes (ex: "graça", "estudo", "oração"). Palavras simples, sem hashtag.
+10. **inicioConteudo**: número em segundos indicando onde o conteúdo efetivo COMEÇA. Inclua saudação, apresentação do tema e leitura bíblica como parte do conteúdo — eles fazem parte do estudo/palestra. Pule apenas silêncio, verificação de microfone, conversas paralelas antes de começar, ou qualquer fala que não pertença ao estudo/palestra. Se começa logo no início, retorne 0. Use os timestamps [MM:SS (Xs)] no início de cada parágrafo — use o valor em segundos entre parênteses.
+11. **fimConteudo**: número em segundos indicando onde o conteúdo efetivo TERMINA. Inclua conclusões, oração final dentro do conteúdo e agradecimentos relacionados. Exclua apenas silêncio final, despedidas triviais, conversas paralelas depois do encerramento. Se o conteúdo vai até o final da gravação, retorne null.
 
 IMPORTANTE:
 - Retorne APENAS o JSON, sem markdown, sem code blocks
@@ -40,16 +38,14 @@ const SERMON_ANALYSIS_PROMPT = `Você é um analista teológico especializado em
 5. **aplicacaoPratica**: array com 2-4 aplicações práticas para a vida do ouvinte
 6. **momentoInteracao**: string com um momento marcante de interação com a congregação, ou null se não houver. Na maioria dos sermões há um momento de interação — procure bem antes de retornar null. Este momento deve estar DENTRO dos limites do sermão (entre inicioSermao e fimSermao).
 7. **fraseChave**: a frase mais impactante do sermão (citação direta)
-8. **resumo**: string com um resumo do sermão em 2-4 parágrafos, descrevendo o conteúdo abordado de forma clara e acessível.
-9. **descricao**: descrição curta do sermão em no máximo 2 frases. Objetiva, sem emojis.
-10. **frasesRedesSociais**: array com exatamente 14 frases marcantes do sermão para posts em redes sociais. Cada frase deve ser impactante, entre 100-280 caracteres, e funcionar isoladamente como post. Sem emojis.
-11. **descricoesInstagram**: array com exatamente 14 descrições para posts do Instagram. Cada descrição deve contextualizar a frase correspondente (mesmo índice de frasesRedesSociais), ter 2-4 linhas, incluir 3-5 hashtags relevantes e um call-to-action. Sem emojis.
-12. **tags**: array com 3-8 tags relevantes para categorização (ex: "graça", "salvação", "fé", "evangelho"). Palavras simples, sem hashtag.
-13. **inicioSermao**: número em segundos indicando o momento exato onde o sermão/pregação COMEÇA. O sermão começa com as PRIMEIRAS PALAVRAS DO PREGADOR — isso pode ser uma saudação ("boa noite, irmãos"), um convite para abrir a Bíblia ("vamos abrir em Romanos capítulo 8"), ou a leitura da passagem bíblica. INCLUA a saudação e a leitura bíblica, pois fazem parte do sermão. Use os timestamps [MM:SS] para identificar. Se o sermão começa logo no início, retorne 0.
-14. **fimSermao**: número em segundos indicando o momento exato onde o sermão/pregação TERMINA. O sermão termina quando o MOMENTO DE INTERAÇÃO finaliza (ex: após a oração de resposta, apelo, ou convite final feito pelo pregador). Inclua todo o momento de interação dentro do sermão. NÃO inclua avisos da igreja, bênção apostólica ou cânticos finais. Se o sermão vai até o final da gravação, retorne null.
-15. **inicioAvisos**: número em segundos indicando onde os avisos/informes da igreja COMEÇAM. Os avisos geralmente ficam no final do culto, após o sermão. Retorne null se não houver avisos na gravação.
-16. **fimAvisos**: número em segundos indicando onde os avisos/informes TERMINAM. Retorne null se não houver avisos.
-17. **avisos**: array de objetos com os seguintes campos para cada aviso:
+8. **frasesRedesSociais**: array com exatamente 14 frases marcantes do sermão para posts em redes sociais. Cada frase deve ser impactante, entre 100-280 caracteres, e funcionar isoladamente como post. Sem emojis.
+9. **descricoesInstagram**: array com exatamente 14 descrições para posts do Instagram. Cada descrição deve contextualizar a frase correspondente (mesmo índice de frasesRedesSociais), ter 2-4 linhas, incluir 3-5 hashtags relevantes e um call-to-action. Sem emojis.
+10. **tags**: array com 3-8 tags relevantes para categorização (ex: "graça", "salvação", "fé", "evangelho"). Palavras simples, sem hashtag.
+11. **inicioSermao**: número em segundos indicando o momento exato onde o sermão/pregação COMEÇA. O sermão começa com as PRIMEIRAS PALAVRAS DO PREGADOR — isso pode ser uma saudação ("boa noite, irmãos"), um convite para abrir a Bíblia ("vamos abrir em Romanos capítulo 8"), ou a leitura da passagem bíblica. INCLUA a saudação e a leitura bíblica, pois fazem parte do sermão. Use os timestamps [MM:SS] para identificar. Se o sermão começa logo no início, retorne 0.
+12. **fimSermao**: número em segundos indicando o momento exato onde o sermão/pregação TERMINA. O sermão termina quando o MOMENTO DE INTERAÇÃO finaliza (ex: após a oração de resposta, apelo, ou convite final feito pelo pregador). Inclua todo o momento de interação dentro do sermão. NÃO inclua avisos da igreja, bênção apostólica ou cânticos finais. Se o sermão vai até o final da gravação, retorne null.
+13. **inicioAvisos**: número em segundos indicando onde os avisos/informes da igreja COMEÇAM. Os avisos geralmente ficam no final do culto, após o sermão. Retorne null se não houver avisos na gravação.
+14. **fimAvisos**: número em segundos indicando onde os avisos/informes TERMINAM. Retorne null se não houver avisos.
+15. **avisos**: array de objetos com os seguintes campos para cada aviso:
    - "titulo": título curto e claro do aviso (ex: "Retiro de jovens")
    - "descricao": descrição resumida em 1-2 frases, com informações essenciais
    - "dataEvento": data do evento no formato YYYY-MM-DD, ou null se não mencionada. Use a data do culto para converter datas relativas ("próximo sábado", "dia 15")
@@ -273,12 +269,6 @@ export const processSermon = internalAction({
       }
       if (iaResultado.temaCentral?.passagemBiblica) {
         autoFill.textoBase = iaResultado.temaCentral.passagemBiblica;
-      }
-      if (iaResultado.resumo) {
-        autoFill.resumo = iaResultado.resumo;
-      }
-      if (iaResultado.descricao) {
-        autoFill.descricao = iaResultado.descricao;
       }
       if (iaResultado.tags && Array.isArray(iaResultado.tags)) {
         autoFill.tags = iaResultado.tags;

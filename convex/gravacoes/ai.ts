@@ -1,6 +1,11 @@
 import { internalMutation, internalQuery, mutation } from "../_generated/server";
 import { getSaoPauloDateString } from "../_shared/datetime";
-import { extrairFrases, titulosSimilares } from "./iaHelpers";
+import {
+  extrairFrases,
+  preservarTextosSuspensos,
+  semTextosSuspensos,
+  titulosSimilares,
+} from "./iaHelpers";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { requirePermission, withMembroInheritance } from "../_shared/requirePermission";
@@ -107,8 +112,13 @@ export const updateIaStatus = internalMutation({
   },
   handler: async (ctx, args) => {
     // Transcricao e resultado brutos vao para gravacoesIA (tabela separada),
-    // para os docs de gravacoes ficarem leves nas listagens
-    const { id, iaTranscricao, iaResultado, ...data } = args;
+    // para os docs de gravacoes ficarem leves nas listagens.
+    // resumo e descricao (#383): os args continuam aceitos para uma action
+    // antiga em execucao nao falhar na validacao, mas sao descartados aqui —
+    // ponto unico da regra. Valores ja guardados nao sao tocados.
+    const { id, iaTranscricao, iaResultado, resumo, descricao, ...data } = args;
+    void resumo;
+    void descricao;
     const patch: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(data)) {
       if (value !== undefined) {
@@ -119,14 +129,22 @@ export const updateIaStatus = internalMutation({
     if (iaTranscricao !== undefined || iaResultado !== undefined) {
       const pesado: Record<string, unknown> = {};
       if (iaTranscricao !== undefined) pesado.transcricao = iaTranscricao;
-      if (iaResultado !== undefined) {
-        pesado.resultado = iaResultado;
-        patch.iaFrases = extrairFrases(iaResultado);
-      }
       const existente = await ctx.db
         .query("gravacoesIA")
         .withIndex("by_gravacao", (q) => q.eq("gravacaoId", id))
         .first();
+      if (iaResultado !== undefined) {
+        // Resultado anterior: o de gravacoesIA; sem ele, o campo legado do
+        // proprio documento (gravacao antiga ainda nao migrada).
+        const anterior =
+          existente?.resultado ?? (await ctx.db.get(id))?.iaResultado;
+        const resultado = preservarTextosSuspensos(
+          semTextosSuspensos(iaResultado),
+          anterior
+        );
+        pesado.resultado = resultado;
+        patch.iaFrases = extrairFrases(resultado);
+      }
       if (existente) {
         await ctx.db.patch(existente._id, pesado);
       } else {

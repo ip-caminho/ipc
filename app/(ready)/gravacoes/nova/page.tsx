@@ -26,9 +26,9 @@ const TIPO_ICONS: Record<string, typeof Mic> = {
 
 const TIPO_DESCRIPTIONS: Record<string, string> = {
   SERMAO: "Gravação completa do culto. A IA vai identificar o sermão e os avisos automaticamente.",
-  ESTUDO_BIBLICO: "Estudo bíblico gravado. A IA vai gerar resumo, pontos-chave e conteúdo para redes sociais.",
-  PALESTRA: "Palestra ou conferência. A IA vai gerar resumo e conteúdo para redes sociais.",
-  OUTRO: "Outro tipo de gravação (assembleia, reunião, etc). A IA vai gerar resumo e conteúdo básico.",
+  ESTUDO_BIBLICO: "Estudo bíblico gravado. A IA vai gerar pontos-chave e conteúdo para redes sociais.",
+  PALESTRA: "Palestra ou conferência. A IA vai gerar conteúdo para redes sociais.",
+  OUTRO: "Outro tipo de gravação (assembleia, reunião, etc). A IA vai gerar conteúdo básico.",
 };
 
 function getLastSunday(): string {
