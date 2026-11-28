@@ -48,7 +48,9 @@ export const migrateRolPermissions = internalMutation({
 /**
  * Corrige os dados de igreja que vieram do seed de exemplo (seedIgrejaInfo, uma
  * "Igreja Presbiteriana de Colombo" ficticia). Os valores corretos sao os mesmos
- * usados no rodape (SiteFooter) e no JSON-LD do site publico.
+ * dados factuais do site publico (nome, endereco, horario, e-mail, dados bancarios).
+ * `igreja.descricao` NAO e tocado: o site nao exibe descricao de efeito (#381) e
+ * esta correcao nao devolve texto nem apaga o que uma pessoa escrever depois.
  *
  * Rodar uma vez em prod:
  *   npx convex run preferencias/migrations:corrigirIgrejaInfo --prod
@@ -61,8 +63,6 @@ export const corrigirIgrejaInfo = internalMutation({
   handler: async (ctx) => {
     const correto: Record<string, unknown> = {
       "igreja.nome": "Igreja Presbiteriana do Caminho",
-      "igreja.descricao":
-        "Uma comunidade bíblica de discipulado, participando da missão de Deus neste mundo. Presbiteriana, em São Paulo.",
       "igreja.endereco": "Rua Pedra Azul, 674A — Vila Mariana, São Paulo, SP",
       "igreja.horarios": [
         { dia: "Domingo", horario: "10h", tipo: "Culto Dominical" },
