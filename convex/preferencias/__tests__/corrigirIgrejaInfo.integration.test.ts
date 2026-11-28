@@ -1,10 +1,10 @@
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import { describe, it, expect } from "vitest";
 import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules } from "../../test.setup";
 
-async function getValor(t: ReturnType<typeof convexTest>, chave: string) {
+async function getValor(t: TestConvex<typeof schema>, chave: string) {
   return await t.run(async (ctx) => {
     const doc = await ctx.db
       .query("preferencias")
@@ -25,6 +25,7 @@ describe("preferencias.migrations.corrigirIgrejaInfo", () => {
       });
     });
 
+    // @ts-ignore Convex TS2589 (instanciacao de tipo profunda)
     const res = await t.mutation(internal.preferencias.migrations.corrigirIgrejaInfo, {});
 
     expect(res.atualizados).not.toContain("igreja.descricao");
