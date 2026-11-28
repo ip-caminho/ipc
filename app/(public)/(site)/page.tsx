@@ -110,10 +110,6 @@ export default async function HomePage() {
       <section className="hub-section sunken">
         <div className="wrap-wide">
           <div className="atalhos">
-            <Link href="/quem-somos" className="atalho">
-              <span className="t">Quem somos →</span>
-              <span className="d">O que cremos e como vivemos.</span>
-            </Link>
             <Link href="/agenda" className="atalho">
               <span className="t">Agenda →</span>
               <span className="d">Cultos, PGs e eventos da comunidade.</span>

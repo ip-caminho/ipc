@@ -6,7 +6,6 @@ import { getInscricoesAtivas } from "@features/site-publico/lib/data";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const estaticas = [
     "",
-    "/quem-somos",
     "/trajetoria",
     "/agenda",
     "/visite",

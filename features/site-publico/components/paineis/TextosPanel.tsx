@@ -12,8 +12,7 @@ export function TextosPanel() {
   return (
     <div>
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
-        Título e subtítulo do topo da home. As páginas de conteúdo (Quem somos) são
-        editadas diretamente no código.
+        Título e subtítulo do topo da home.
       </p>
       {textos === undefined ? (
         <div className="max-w-2xl space-y-3">

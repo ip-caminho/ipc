@@ -19,7 +19,7 @@ const sourceSans = Source_Sans_3({
 });
 
 // Chrome público compartilhado (header/footer da identidade da landing).
-// landing.css é escopada em .site-v2 — só estiliza o chrome e o /quem-somos;
+// landing.css é escopada em .site-v2 — só estiliza o chrome;
 // o corpo das páginas funcionais NÃO entra em .site-v2 (Fase 1: só chrome).
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (

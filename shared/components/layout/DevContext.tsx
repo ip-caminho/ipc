@@ -1363,23 +1363,7 @@ const CONTEXT_MAP: Record<string, PageContext> = {
       "Hub pratico. Usa o chrome (site) compartilhado (SiteHeader/SiteFooter, identidade landing)",
       "Esta semana = avisos REALMENTE dados no culto de domingo (IA do audio), nao a tabela avisos manual. Contato/WhatsApp omitidos (LGPD)",
       "Blocos somem quando vazios. Hero (+proximo culto) + Esta semana + Atalhos",
-      "Conteudo editorial antigo migrou p/ /quem-somos. JSON-LD via (public)/layout.tsx",
-    ],
-  },
-  "/quem-somos": {
-    nome: "Quem somos — editorial (publico)",
-    pagina: "app/(public)/(site)/quem-somos/page.tsx",
-    arquivos: [
-      "app/(public)/(site)/quem-somos/page.tsx",
-      "app/(public)/landing.css",
-      "app/(public)/HeroFX.tsx",
-      "app/(public)/RiseObserver.tsx",
-      "features/site-publico/components/SiteHeader.tsx",
-      "features/site-publico/components/SiteFooter.tsx",
-    ],
-    notas: [
-      "One-pager editorial imersivo (site-v2) AGORA no chrome compartilhado (site)",
-      "Estatico (revalidate 3600). Secoes: Hero/Eixos/Contraste/Cremos/Vivemos/Mundo/Educacional/Visite",
+      "JSON-LD via (public)/layout.tsx. Pagina /quem-somos removida (#377); rota segue publica no middleware so p/ dar 404",
     ],
   },
   "/trajetoria": {
@@ -1715,7 +1699,6 @@ const CONTEXT_MAP: Record<string, PageContext> = {
     notas: [
       "Rota REDIRECIONA p/ o hub (/admin/site-publico?secao=textos); UI real em TextosPanel",
       "Textos do hero da home (site.*). Home le com fallback SITE_TEXTOS_DEFAULTS",
-      "Editorial denso (quem-somos) fica em MDX, nao aqui",
     ],
   },
   "/admin/solicitacoes-familia": {

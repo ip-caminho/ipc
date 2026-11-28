@@ -944,9 +944,8 @@ html:has(.site-v2) {
   .site-v2 .cc-dot { animation: none; }
 }
 
-.site-v2 .atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
-@media (max-width: 860px) { .site-v2 .atalhos { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 460px) { .site-v2 .atalhos { grid-template-columns: 1fr; } }
+.site-v2 .atalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+@media (max-width: 860px) { .site-v2 .atalhos { grid-template-columns: 1fr; } }
 .site-v2 .atalho { display: block; text-decoration: none; background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-5); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
 .site-v2 .atalho:hover { border-color: var(--navy-300); box-shadow: var(--shadow-sm); }
 .site-v2 .atalho .t { font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: var(--text-base); color: var(--text-strong); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
