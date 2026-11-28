@@ -1351,27 +1351,24 @@ const CONTEXT_MAP: Record<string, PageContext> = {
       "app/(public)/(site)/page.tsx",
       "features/site-publico/components/EventoLinha.tsx",
       "features/site-publico/components/InscricaoCard.tsx",
+      "features/site-publico/components/CultoCountdown.tsx",
       "features/site-publico/lib/data.ts",
+      "features/site-publico/lib/igreja.ts (resolverTextosHero, SITE_DESCRICAO)",
       "app/(public)/opengraph-image.tsx",
       "features/site-publico/lib/seo.ts",
     ],
     queries: [
       "public.agenda.list (Proximos eventos, slice 4 via getAgendaPublic)",
       "public.inscricoesEvento.listAtivas (Inscricoes abertas, top 3)",
-      "preferencias.queries.getTextosSite (hero titulo/sub, via getTextosSitePublic + fallback)",
+      "preferencias.queries.getTextosSite (hero titulo/sub, via getTextosSitePublic + resolverTextosHero)",
     ],
     notas: [
       "Hub pratico. Usa o chrome (site) compartilhado (SiteHeader/SiteFooter, identidade landing)",
       "Avisos do culto (IA) nao aparecem mais na home (#382); eventos de origem aviso-ia nascem despublicados e ficam fora da agenda publica",
-      "Blocos somem quando vazios. Hero (+proximo culto) + Atalhos",
+      "Blocos somem quando vazios. Hero (+proximo culto) + Atalhos (so rotulos, sem frase de descricao)",
+      "Sem prosa de IA (#381): titulo = nome da igreja (resolverTextosHero; so um titulo escrito no painel o substitui), sem subtitulo por padrao, metadata factual (SITE_DESCRICAO), JSON-LD e imagem OG sem descricao. Durante o culto a contagem mostra 'Culto em andamento'",
       "JSON-LD via (public)/layout.tsx. Pagina /quem-somos removida (#377); rota segue publica no middleware so p/ dar 404",
     ],
-  },
-  "/trajetoria": {
-    nome: "Trajetoria (publico)",
-    pagina: "app/(public)/(site)/trajetoria/page.tsx",
-    arquivos: ["app/(public)/(site)/trajetoria/page.tsx", "content/trajetoria.mdx"],
-    notas: ["MDX estatica (placeholder). Sem auth"],
   },
   "/agenda": {
     nome: "Agenda (publico)",
@@ -1387,6 +1384,7 @@ const CONTEXT_MAP: Record<string, PageContext> = {
     notas: [
       "ISR 900s via getAgendaPublic (unstable_cache + ConvexHttpClient)",
       "Filtro por tipo via nuqs (?tipo=). Payload sem escalas/fotos",
+      "Sem subtitulo nem descricao de metadata (#381); herda a descricao da raiz",
     ],
   },
   "/visite": {
@@ -1394,12 +1392,13 @@ const CONTEXT_MAP: Record<string, PageContext> = {
     pagina: "app/(public)/(site)/visite/page.tsx",
     arquivos: [
       "app/(public)/(site)/visite/page.tsx",
-      "content/visite.mdx",
-      "features/site-publico/components/CeiaQuote.tsx",
       "features/site-publico/lib/data.ts",
     ],
     queries: ["preferencias.queries.getIgrejaInfo (via getIgrejaInfoPublic)"],
-    notas: ["MDX + dados da igreja (endereco/horario). Sem auth"],
+    notas: [
+      "So dados da igreja (horario e endereco + 'Ver no mapa'). Sem auth",
+      "Texto 'O que esperar', citacao da Ceia e subtitulo removidos (#381): prosa de IA fora do site",
+    ],
   },
   "/privacidade": {
     nome: "Privacidade (publico)",
@@ -1424,6 +1423,7 @@ const CONTEXT_MAP: Record<string, PageContext> = {
     ],
     notas: [
       "Grid combinado: RetiroCard (-> /retiro/[slug]) + InscricaoCard (-> /inscricoes/[slug]). Retiro e sistema separado (tabela retiros), listado junto das inscricoes genericas.",
+      "Sem subtitulo nem descricao de metadata (#381); mantem so a mensagem de lista vazia",
     ],
   },
   "/admin/retiro": {
@@ -1638,6 +1638,7 @@ const CONTEXT_MAP: Record<string, PageContext> = {
       "Rota REDIRECIONA p/ o hub (/admin/site-publico?secao=informacoes); UI real em InformacoesPanel",
       "Fonte unica das infos (igreja.* em preferencias). SiteFooter e /visite leem do banco",
       "Fallback IGREJA_DEFAULTS (features/site-publico/lib/igreja.ts) se banco vazio",
+      "Descricao curta (igreja.descricao) nao e exibida em rota publica (#381); corrigirIgrejaInfo nao a toca mais",
     ],
   },
   "/admin/site-publico/agenda": {
@@ -1699,7 +1700,7 @@ const CONTEXT_MAP: Record<string, PageContext> = {
     componentes: ["TextosSiteForm (heroTitulo, heroSub), via TextosPanel"],
     notas: [
       "Rota REDIRECIONA p/ o hub (/admin/site-publico?secao=textos); UI real em TextosPanel",
-      "Textos do hero da home (site.*). Home le com fallback SITE_TEXTOS_DEFAULTS",
+      "Textos do hero da home (site.*). Home le via resolverTextosHero: fallback do titulo = nome da igreja, subtitulo vazio nao renderiza (valor vazio, so espacos ou nulo conta como ausente). Sem frase padrao no codigo (#381)",
     ],
   },
   "/admin/solicitacoes-familia": {
