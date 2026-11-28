@@ -5,7 +5,6 @@ export type RevalidarTarget =
   | "agenda"
   | "informacoes"
   | "textos"
-  | "avisos"
   | "inscricoes";
 
 export async function revalidarSite(target: RevalidarTarget): Promise<void> {

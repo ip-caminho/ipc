@@ -11,7 +11,6 @@ const TARGETS: Record<string, { tags: string[]; paths: string[] }> = {
   agenda: { tags: ["public-agenda"], paths: ["/agenda", "/"] },
   informacoes: { tags: ["public-igreja-info"], paths: ["/visite", "/"] },
   textos: { tags: ["public-site-textos"], paths: ["/"] },
-  avisos: { tags: ["public-avisos-ultimo-culto"], paths: ["/"] },
   inscricoes: { tags: ["public-inscricoes-ativas"], paths: ["/inscricoes", "/"] },
 };
 
