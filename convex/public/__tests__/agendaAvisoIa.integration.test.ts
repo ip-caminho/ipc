@@ -45,6 +45,7 @@ async function seedEvento(t: T, e: EventoSeed): Promise<Id<"calendarioEventos">>
 }
 
 async function idsNaAgenda(t: T): Promise<Set<string>> {
+  // @ts-ignore Convex TS2589 (instanciacao de tipo profunda)
   const agenda = await t.query(api.public.agenda.list, {});
   return new Set(agenda.map((e) => e.id));
 }
@@ -116,6 +117,7 @@ const AVISO = {
 describe("createEventosFromAvisos (evento da IA nasce despublicado)", () => {
   it("cria o evento com origem aviso-ia e publicadoNoSite false, fora da agenda publica", async () => {
     const t = novoTeste();
+    // @ts-ignore Convex TS2589 (instanciacao de tipo profunda)
     const r = await t.mutation(internal.gravacoes.ai.createEventosFromAvisos, {
       avisos: [AVISO],
     });
