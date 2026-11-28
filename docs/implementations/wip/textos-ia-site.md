@@ -175,7 +175,7 @@ Não mexer: a assinatura de `updateIaStatus` (os args `resumo`/`descricao` conti
 
 ### Escopo
 
-Remover o bloco "Avisos do último culto" da home e a query pública que o alimenta. Fazer o evento criado pela IA nascer despublicado e despublicar os que já existem. O calendário interno e os avisos do painel do membro não mudam.
+Remover o bloco "Avisos do último culto" da home e a query pública que o alimenta. Fazer o evento criado pela IA nascer despublicado e despublicar os que já existem (futuros e passados). O calendário interno e os avisos do painel do membro não mudam.
 
 ### Fatos conferidos
 
@@ -205,7 +205,7 @@ Alternativa descartada: esconder por `origem === "aviso-ia"` em `convex/public/a
 - Home: sem a seção "Avisos do último culto". As outras seções não mudam.
 - `api.public.avisos.listUltimoCulto` deixa de existir.
 - Evento criado pela IA a partir do deploy: nasce com `publicadoNoSite: false`. Aparece no calendário interno; não aparece em `/agenda` nem na agenda resumida da home.
-- Eventos da IA já existentes, de hoje em diante: a correção despublica todos os que não estão com `false`, inclusive os que estão com `true` (ver o fato acima; é a decisão 10, recomendação A). Cada alteração gera registro de auditoria.
+- Eventos da IA já existentes, futuros e passados: a correção despublica todos os que não estão com `false`, inclusive os que estão com `true` (ver o fato acima; é a decisão 10, recomendação A). Os passados entram porque, sem o campo, abrem no calendário interno com o botão de publicar ligado e seriam republicados ao ganhar data futura. Cada alteração gera registro de auditoria.
 - Evento criado por pessoa não é tocado e continua aparecendo quando publicado.
 - Depois da correção, uma pessoa pode republicar um evento da IA pelo painel Agenda ou pelo calendário; a partir daí `true` é escolha dela e o evento aparece na agenda pública com o título e a descrição que tem (texto da IA, se ela não editar). Decidido: aceito, porque a pessoa vê o texto no formulário ao ligar o botão.
 - A aba Avisos de `/admin/site-publico` passa a mostrar a mesma gravação que o painel do membro mostra (último sermão com IA concluída e avisos, publicado ou não).
@@ -222,7 +222,7 @@ Alternativa descartada: esconder por `origem === "aviso-ia"` em `convex/public/a
 | `convex/_generated/api.d.ts` | Regenerar | Rodar `npx convex codegen` depois de remover `convex/public/avisos.ts` e commitar o arquivo; sem isso a checagem de tipos do `next build` falha (`:156`, `:335`) |
 | `features/site-publico/components/AvisoCard.tsx` | Remover | Fica sem uso |
 | `convex/gravacoes/ai.ts:60-66` | Modificar | Incluir `publicadoNoSite: false` no insert de `createEventosFromAvisos` e registrar `createActionAuditLog(ctx, "CREATE", "calendarioEventos", id)` |
-| `convex/gravacoes/migrations.ts` | Modificar | `internalMutation` nova `despublicarEventosAvisoIa({ aplicar?: boolean, ids?: Id<"calendarioEventos">[] })`. Usa `hoje = getSaoPauloDateString()`, o mesmo valor de `convex/public/agenda.ts:56`, e lê `calendarioEventos` por `by_data` com `gte("data", hoje)`. Seleciona em memória **todos** os de `origem === "aviso-ia"` e devolve a lista com id, título, data e o valor atual de `publicadoNoSite`. Com `aplicar: true`, grava `publicadoNoSite: false` nos que não estão com `false` (em todos, ou só nos `ids` informados) e, para cada um, chama `createFieldAuditLogs(ctx, antes, depois, "calendarioEventos")` e `createActionAuditLog` com motivo fixo ("correção em lote #382, linha de comando"). Ids de evento de pessoa ou de evento passado são ignorados |
+| `convex/gravacoes/migrations.ts` | Modificar | `internalMutation` nova `despublicarEventosAvisoIa({ aplicar?: boolean, ids?: Id<"calendarioEventos">[] })`. Usa `hoje = getSaoPauloDateString()` (o mesmo valor de `convex/public/agenda.ts:56`) só para marcar quais eventos já passaram. Lê `calendarioEventos` inteira pelo índice `by_data` e seleciona em memória **todos** os de `origem === "aviso-ia"`, de qualquer data, e devolve a lista com id, título, data, `passado` e o valor atual de `publicadoNoSite`. Com `aplicar: true`, grava `publicadoNoSite: false` nos que não estão com `false` (em todos, ou só nos `ids` informados) e, para cada um, chama `createFieldAuditLogs(ctx, antes, depois, "calendarioEventos")` e `createActionAuditLog` com motivo fixo ("correção em lote #382, linha de comando"). Ids de evento de pessoa ou inexistente são ignorados (um evento da IA passado informado em `ids` é alterado) |
 | `features/site-publico/components/paineis/AvisosPanel.tsx:18-19, 25-32` | Modificar | Trocar o comentário e o parágrafo: os avisos do culto não aparecem mais no site; a correção vale para o painel dos membros |
 | `features/site-publico/components/AvisosCuradoria.tsx:64, 89, 157` | Modificar | `:64`: remover a chamada `revalidarSite("avisos")` (e o import, se ficar sem uso). `:89`: "(não aparece no site)" vira texto que não cita o site (ex.: "(contato não é exibido)"). `:157`: "só deixa de aparecer no site depois de salvar" vira "só sai depois de salvar" |
 | `convex/site/queries.ts:6-30` | Modificar | `getGravacaoDoSite` passa a usar o critério de `getLatestAvisos` (`tipo === "SERMAO"`, `iaStatus === "CONCLUIDO"`, avisos não vazios, sem exigir `PUBLICADO`), mantendo o teto de 40 documentos; atualizar o comentário, que deixa de citar `public/avisos.ts:listUltimoCulto` e o bloco "Esta semana" |
@@ -232,7 +232,7 @@ Alternativa descartada: esconder por `origem === "aviso-ia"` em `convex/public/a
 
 Não mexer: `convex/public/agenda.ts`, `getAgendaAdmin` em `convex/site/queries.ts`, `app/(ready)/calendario/page.tsx`, `getLatestAvisos`, as rotas de revalidação (a entrada `avisos` de `app/api/site-publico/revalidate/route.ts:14` e a tag em `revalidate-diario/route.ts:17` ficam sem efeito), `landing.css`.
 
-Sobre a correção: sem índice por `origem`, a seleção é feita em memória sobre o intervalo do índice `by_data` (de hoje em diante, poucas dezenas de documentos), sem `.filter()` de banco e sem varrer a tabela. Eventos passados não são tocados porque não aparecem no site.
+Sobre a correção: sem índice por `origem`, a leitura é a tabela inteira pelo índice `by_data` e a seleção é em memória, sem `.filter()` de banco. Volume (estimado, não medido em produção): ordem de centenas de eventos no total; a função roda só por linha de comando, uma ou duas vezes, e cabe folgado no limite de uma transação. Eventos passados entram na correção porque a agenda pública não os mostra, mas o formulário de edição os abre ligados (`?? true`) e mudar a data para o futuro os publicaria sem escolha.
 
 ### Testes (Vitest, convex-test)
 
@@ -240,12 +240,14 @@ Sobre a correção: sem índice por `origem`, a seleção é feita em memória s
 
 - `createEventosFromAvisos` com um aviso datado no futuro: o evento criado tem `origem: "aviso-ia"` e `publicadoNoSite: false`, e não aparece em `api.public.agenda.list`.
 - Evento de pessoa com `publicadoNoSite: true` aparece em `api.public.agenda.list`.
-- `despublicarEventosAvisoIa` sem `aplicar`: devolve os eventos `aviso-ia` futuros com o valor atual (um sem o campo, um com `true`, um com `false`) e não grava nada; evento de pessoa e evento `aviso-ia` passado não entram na lista.
-- `despublicarEventosAvisoIa` com `aplicar: true`: os eventos `aviso-ia` sem o campo e com `true` passam a `false` e somem da agenda pública; evento de pessoa publicado continua aparecendo; há um registro em `auditLogs` para cada evento alterado e nenhum para o que já estava `false`.
+- `despublicarEventosAvisoIa` sem `aplicar`: devolve os eventos `aviso-ia`, futuros e passados, com o valor atual (sem o campo, com `true`, com `false`) e a marca `passado`, e não grava nada; evento de pessoa não entra na lista.
+- `despublicarEventosAvisoIa` com `aplicar: true`: os eventos `aviso-ia` sem o campo e com `true`, futuros e passados, passam a `false` e somem da agenda pública; evento de pessoa publicado continua aparecendo; há um registro em `auditLogs` para cada evento alterado e nenhum para o que já estava `false`.
 - Com `aplicar: true` e `ids`: só os eventos informados mudam.
-- Com `ids` contendo evento de pessoa ou evento passado: ignorados.
+- Com `ids` contendo evento de pessoa ou id inexistente: ignorados; evento da IA passado informado em `ids` é alterado.
 - Segunda aplicação seguida: nada gravado e nenhum registro de auditoria novo.
-- Janela: evento com `data` igual a hoje entra; evento de vários dias iniciado ontem não entra (igual à agenda pública).
+- Antes da correção, `api.public.agenda.list` traz o evento da IA de hoje e não traz o de vários dias iniciado ontem; a correção cobre os dois (o passado aparece na simulação com `passado: true`).
+- Evento `aviso-ia` passado sem o campo vira `false`, com registro de campo e de motivo; passado já com `true` também vira `false` (decisão 10); passado já `false` não gera registro.
+- Evento passado corrigido, com a data mudada para o futuro por `calendario.mutations.update`, continua `false` e fora da agenda pública (controle: sem a correção, o mesmo evento passa a aparecer).
 - Auditoria da correção: por evento alterado, um registro de campo `publicadoNoSite` com `to: false` e um registro com o motivo.
 - `createEventosFromAvisos` gera registro `CREATE` em `auditLogs`.
 - Dedup depois da correção: `createEventosFromAvisos` com aviso de mesmo título e data não cria segundo evento e o existente continua `false`.
@@ -270,7 +272,7 @@ Sobre a correção: sem índice por `origem`, a seleção é feita em memória s
 
 1. Merge: a Vercel publica o frontend; a seção de avisos some da home. (Se o Convex for publicado antes, a home antiga trata o erro da query e esconde a seção sozinha.)
 2. `npx convex deploy`: eventos novos da IA nascem despublicados; a query pública de avisos sai do ar.
-3. Simulação: `npx convex run gravacoes/migrations:despublicarEventosAvisoIa --prod`. Devolve todos os eventos da IA de hoje em diante, com o valor atual de `publicadoNoSite`. Conferir a lista.
+3. Simulação: `npx convex run gravacoes/migrations:despublicarEventosAvisoIa --prod`. Devolve todos os eventos da IA, futuros e passados (campo `passado`), com o valor atual de `publicadoNoSite`. Conferir a lista.
 4. Aplicar: `npx convex run gravacoes/migrations:despublicarEventosAvisoIa '{"aplicar":true}' --prod`. Grava `publicadoNoSite: false` em todos os listados que não estão com `false` (decisão 10, recomendação A) e registra auditoria; nada é apagado. Se a decisão 10 for B, o mesmo comando recebe `"ids"` com os eventos escolhidos.
 5. A agenda pública tem cache de 15 min (`features/site-publico/lib/data.ts:50`). Para valer na hora, salvar qualquer evento no painel Agenda (dispara a revalidação) ou esperar.
 
@@ -279,7 +281,7 @@ Entre os passos 2 e 4 os eventos antigos da IA continuam no ar.
 ### Riscos
 
 - A correção roda pela linha de comando, sem usuário logado: os registros de auditoria saem sem autor (ator vazio). O registro de motivo liga cada mudança à #382.
-- A correção só toca eventos de hoje em diante. Um evento `aviso-ia` passado e sem o campo continua abrindo com o botão de publicar ligado no calendário interno (`calendario/page.tsx:477`); se alguém mudar a data dele para o futuro e salvar, ele é publicado sem escolha. Caso raro; a simulação repetida dias depois o mostraria.
+- A correção toca também os eventos `aviso-ia` passados (sem o campo ou com `true`): a lista da simulação fica maior que a agenda atual, e vários itens serão eventos antigos que ninguém mais vê. É o preço de não deixar um evento antigo ser republicado ao ganhar data futura (`calendario/page.tsx:477`).
 - Mudar o critério de `getGravacaoDoSite` faz a curadoria editar avisos de um sermão ainda em rascunho. É o que o membro já vê hoje no painel.
 - Um evento da IA que uma pessoa de fato quis publicar também é despublicado pela correção (não há como distinguir pelo dado). A pessoa republica no painel Agenda; a lista da simulação mostra quais estavam com `true`.
 - O PRD `confirmar-eventos-avisos-ia.md` (#257) propõe que o pipeline pare de criar eventos. Este PR não conflita: enquanto a criação automática existir, o evento nasce despublicado.
@@ -472,7 +474,7 @@ Registradas aqui; nenhuma issue aberta agora.
 
 Nenhum. Dois achados ofereciam duas correções e o plano ficou com a mais barata:
 
-- Eventos da IA passados (rodada 2, B2): registrado em Riscos do PR 2, em vez de estender a correção à tabela inteira. Não há índice por `origem`, e eventos passados não aparecem no site.
+- Eventos da IA passados (rodada 2, B2): a primeira versão só registrava em Riscos do PR 2. No code review do PR 2 isso mudou: a correção passou a cobrir também os passados, lendo a tabela inteira por `by_data` (não há índice por `origem`; ver "Sobre a correção"), porque um evento passado sem o campo seria republicado ao ganhar data futura.
 - Endereço e horário fixos na metadata (rodada 2, B11): registrado em Riscos do PR 3, em vez de a descrição da home ler o banco.
 
 ## Decisões para o André
