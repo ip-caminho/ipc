@@ -50,7 +50,12 @@ export function AvisosPanel() {
               <Link href={`/gravacoes/${info.gravacaoId}/admin`}>Abrir gravação</Link>
             </Button>
           </div>
-          <AvisosCuradoria gravacaoId={info.gravacaoId} avisos={info.avisos} />
+          {/* key: ao trocar de gravação (a IA concluiu outra ou a atual foi reprocessada), o estado dos campos recomeça */}
+          <AvisosCuradoria
+            key={info.gravacaoId}
+            gravacaoId={info.gravacaoId}
+            avisos={info.avisos}
+          />
         </>
       )}
     </div>
