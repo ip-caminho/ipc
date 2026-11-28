@@ -153,7 +153,6 @@ import type * as preferencias_rbac from "../preferencias/rbac.js";
 import type * as preferencias_rbacHelpers from "../preferencias/rbacHelpers.js";
 import type * as public_acervo from "../public/acervo.js";
 import type * as public_agenda from "../public/agenda.js";
-import type * as public_avisos from "../public/avisos.js";
 import type * as public_inscricoesEvento from "../public/inscricoesEvento.js";
 import type * as public_retiro from "../public/retiro.js";
 import type * as public_turmas from "../public/turmas.js";
@@ -332,7 +331,6 @@ declare const fullApi: ApiFromModules<{
   "preferencias/rbacHelpers": typeof preferencias_rbacHelpers;
   "public/acervo": typeof public_acervo;
   "public/agenda": typeof public_agenda;
-  "public/avisos": typeof public_avisos;
   "public/inscricoesEvento": typeof public_inscricoesEvento;
   "public/retiro": typeof public_retiro;
   "public/turmas": typeof public_turmas;

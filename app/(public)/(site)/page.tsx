@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  getAvisosUltimoCulto,
   getAgendaPublic,
   getInscricoesAtivas,
   getRetirosAtivos,
   getTurmasAbertas,
   getTextosSitePublic,
 } from "@features/site-publico/lib/data";
-import { AvisoCard } from "@features/site-publico/components/AvisoCard";
 import { InscricaoCard } from "@features/site-publico/components/InscricaoCard";
 import { RetiroCard } from "@features/site-publico/components/RetiroCard";
 import { TurmaCardPublico } from "@features/site-publico/components/TurmaCardPublico";
@@ -34,8 +32,7 @@ function formatCulto(data: string, horario?: string): string {
 }
 
 export default async function HomePage() {
-  const [avisosCulto, agenda, inscricoes, retiros, turmas, textos] = await Promise.all([
-    getAvisosUltimoCulto(),
+  const [agenda, inscricoes, retiros, turmas, textos] = await Promise.all([
     getAgendaPublic(),
     getInscricoesAtivas(),
     getRetirosAtivos(),
@@ -46,7 +43,6 @@ export default async function HomePage() {
   const heroSub = textos.heroSub || SITE_TEXTOS_DEFAULTS.heroSub;
   const proximoCulto = agenda.find((e) => e.tipo === "culto");
   const numInscricoes = inscricoes.length + retiros.length + turmas.length;
-  const temAvisos = !!avisosCulto && avisosCulto.avisos.length > 0;
   // Agenda resumida no hero: o próximo culto UMA vez + eventos especiais. O
   // culto dominical é gerado pra 12 domingos (id "culto-*"); mostrá-los todos
   // deixaria a lista repetitiva, já que há poucos eventos. Cultos reais
@@ -150,23 +146,6 @@ export default async function HomePage() {
               ))}
               {inscricoes.map((insc) => (
                 <InscricaoCard key={insc._id} inscricao={insc} compact />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== AVISOS DO ÚLTIMO CULTO ===================== */}
-      {temAvisos && (
-        <section className="hub-section tight">
-          <div className="wrap-wide">
-            <div className="hub-head">
-              <h2>Avisos do último culto</h2>
-              <span className="aside">Domingo · {formatCulto(avisosCulto!.data)}</span>
-            </div>
-            <div className="grid-avisos">
-              {avisosCulto!.avisos.map((a, i) => (
-                <AvisoCard key={i} aviso={a} />
               ))}
             </div>
           </div>

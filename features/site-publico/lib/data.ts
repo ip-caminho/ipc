@@ -6,7 +6,6 @@ import type { EventoPublico } from "@convex/public/agenda";
 import type { InscricaoEventoPublica } from "@convex/public/inscricoesEvento";
 import type { TurmaPublica } from "@convex/public/turmas";
 import type { RetiroPublicoLista } from "@convex/public/retiro";
-import type { AvisosUltimoCulto } from "@convex/public/avisos";
 import type { IgrejaInfo } from "./nav";
 
 function httpClient(): ConvexHttpClient | null {
@@ -128,22 +127,6 @@ export const getInscricaoBySlug = unstable_cache(
   },
   ["public-inscricao-by-slug"],
   { revalidate: 60, tags: ["public-inscricoes-ativas"] },
-);
-
-// Avisos do último culto (bloco "Esta semana" da home) — extraídos pela IA do
-// áudio do domingo (gravacoes.iaAvisos). Tolera 5 min de defasagem.
-export const getAvisosUltimoCulto = unstable_cache(
-  async (): Promise<AvisosUltimoCulto | null> => {
-    try {
-      const client = httpClient();
-      if (!client) return null;
-      return (await client.query(api.public.avisos.listUltimoCulto, {})) ?? null;
-    } catch {
-      return null;
-    }
-  },
-  ["public-avisos-ultimo-culto"],
-  { revalidate: 300, tags: ["public-avisos-ultimo-culto"] },
 );
 
 // Textos editáveis do hero da home (chaves site.*). Tolera 5 min de defasagem.
