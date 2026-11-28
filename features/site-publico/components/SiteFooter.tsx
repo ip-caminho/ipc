@@ -23,9 +23,6 @@ export async function SiteFooter() {
             <div className="foot-brand">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="IPC" />
-              <p className="tag">
-                Uma comunidade bíblica de discipulado, participando da missão de Deus neste mundo.
-              </p>
             </div>
             <div className="foot-contato">
               <div>
@@ -49,10 +46,7 @@ export async function SiteFooter() {
               </div>
               <div>
                 <h4>Tradição</h4>
-                <p>Presbiteriana reformada. Alinhados à Confissão de Fé de Westminster (1647).</p>
-                <p style={{ marginTop: "var(--space-3)" }}>
-                  Denominação: Igreja Presbiteriana do Brasil.
-                </p>
+                <p>Denominação: Igreja Presbiteriana do Brasil.</p>
               </div>
               <div>
                 <h4>Dízimos e ofertas</h4>

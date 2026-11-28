@@ -716,15 +716,6 @@ html:has(.site-v2) {
 .site-v2 footer.site { background: var(--dark-surface-2); color: var(--navy-100); }
 .site-v2 .foot-wrap { max-width: 1080px; margin: 0 auto; padding: var(--space-24) var(--gutter) var(--space-12); }
 .site-v2 .foot-brand img { height: 38px; width: auto; filter: brightness(0) invert(1); }
-.site-v2 .foot-brand .tag {
-  margin-top: var(--space-6);
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: var(--text-lg);
-  line-height: var(--leading-normal);
-  color: var(--paper-100);
-  max-width: 30ch;
-}
 .site-v2 footer.site h4 {
   font-family: var(--font-body);
   font-weight: var(--fw-semibold);
