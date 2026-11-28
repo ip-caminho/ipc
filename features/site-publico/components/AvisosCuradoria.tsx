@@ -22,11 +22,10 @@ import { Input } from "@/shared/components/ui/input";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { Label } from "@/shared/components/ui/label";
 import { Megaphone, Plus, Save, Trash2 } from "lucide-react";
-import { revalidarSite } from "../lib/revalidate";
 
 // Um aviso do culto. Campos editáveis: titulo/descricao/quando/onde. Os demais
 // (contato/dataEvento) são preservados no estado e reenviados no save — não
-// aparecem no site, mas não devem ser apagados.
+// são editados aqui, mas não devem ser apagados.
 export interface AvisoCulto {
   titulo: string;
   descricao: string;
@@ -61,7 +60,6 @@ export function AvisosCuradoria({
     setSaving(true);
     try {
       await corrigir({ gravacaoId, avisos: clean });
-      await revalidarSite("avisos");
       toast.success("Avisos atualizados");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao salvar");
@@ -86,7 +84,7 @@ export function AvisosCuradoria({
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">
                 Aviso {i + 1}
-                {a.contatoNome ? ` · contato: ${a.contatoNome} (não aparece no site)` : ""}
+                {a.contatoNome ? ` · contato: ${a.contatoNome} (contato não é exibido)` : ""}
               </Label>
               <Button
                 variant="ghost"
@@ -154,7 +152,7 @@ export function AvisosCuradoria({
           <AlertDialogHeader>
             <AlertDialogTitle>Remover aviso {removing !== null ? removing + 1 : ""}?</AlertDialogTitle>
             <AlertDialogDescription>
-              O aviso some da lista e só deixa de aparecer no site depois de salvar.
+              O aviso some da lista e só sai de vez depois de salvar.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

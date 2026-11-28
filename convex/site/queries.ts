@@ -3,10 +3,12 @@ import { requirePermission } from "../_shared/requirePermission";
 import { getSaoPauloDateString } from "../_shared/datetime";
 import type { Doc } from "../_generated/dataModel";
 
-// Gravacao cujo iaAvisos alimenta "Esta semana" no site (mesma varredura de
-// public/avisos.ts:listUltimoCulto, mas admin: retorna iaAvisos COMPLETO,
-// incluindo contato/dataEvento, para a curadoria poder preserva-los).
-// Exige site_publico:manage.
+// Gravacao cujos avisos a curadoria (aba Avisos de /admin/site-publico) edita:
+// a mesma que o painel do membro mostra (gravacoes.queries:getLatestAvisos) —
+// ultimo sermao com IA concluida e avisos, publicado ou nao. Os avisos nao vao
+// mais ao site publico (#382); a curadoria so corrige o que o membro le.
+// Retorna iaAvisos COMPLETO, incluindo contato/dataEvento, para a curadoria
+// poder preserva-los. Exige site_publico:manage.
 export const getGravacaoDoSite = query({
   args: {},
   handler: async (ctx) => {
@@ -19,8 +21,8 @@ export const getGravacaoDoSite = query({
       .order("desc")) {
       if (++scanned > 40) break;
       if (
-        g.status === "PUBLICADO" &&
         g.tipo === "SERMAO" &&
+        g.iaStatus === "CONCLUIDO" &&
         Array.isArray(g.iaAvisos) &&
         g.iaAvisos.length > 0
       ) {

@@ -15,27 +15,28 @@ function formatDataBR(data?: string): string {
 }
 
 // Painel "Avisos" do hub do site público. Curadoria dos avisos do último culto
-// (extraídos pela IA) que alimentam o bloco "Esta semana" na home.
+// (extraídos pela IA) que os membros leem no painel deles. Os avisos não vão
+// mais ao site (#382).
 export function AvisosPanel() {
   // @ts-ignore Convex TS2589
   const info = useQuery(api.site.queries.getGravacaoDoSite);
   return (
     <div className="max-w-2xl space-y-4">
       <p className="text-sm text-muted-foreground">
-        O bloco “Esta semana” na home mostra os avisos do último culto, extraídos
-        automaticamente do áudio. Corrija aqui o que a transcrição entendeu errado. Os
-        avisos cadastrados em{" "}
+        Os avisos do último culto são extraídos automaticamente do áudio e aparecem no
+        painel dos membros, <strong>não</strong> no site. Corrija aqui o que a transcrição
+        entendeu errado. Os avisos cadastrados em{" "}
         <Link href="/avisos" className="underline">
           Avisos
         </Link>{" "}
-        são pauta interna e <strong>não</strong> aparecem no site.
+        são pauta interna.
       </p>
       {info === undefined ? (
         <Skeleton className="h-40 w-full" />
       ) : info === null ? (
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">
-            Nenhum culto publicado com avisos processados ainda. Assim que um culto for
+            Nenhum culto com avisos processados ainda. Assim que um culto for
             processado pela IA, os avisos aparecem aqui.
           </CardContent>
         </Card>
