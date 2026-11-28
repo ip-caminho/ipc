@@ -1,5 +1,6 @@
 import { internalMutation, internalQuery, mutation } from "../_generated/server";
 import { getSaoPauloDateString } from "../_shared/datetime";
+import { createActionAuditLog } from "../_shared/auditHelpers";
 import {
   extrairFrases,
   preservarTextosSuspensos,
@@ -62,13 +63,19 @@ export const createEventosFromAvisos = internalMutation({
       const dup = existing.find((e) => titulosSimilares(e.titulo, aviso.titulo));
       if (dup) continue;
 
-      await ctx.db.insert("calendarioEventos", {
+      // Nasce despublicado (#382): texto da IA nao vai para o site sozinho.
+      // Aparece no calendario interno; uma pessoa publica se quiser. O valor
+      // explicito (e nao a ausencia do campo) faz as telas de edicao abrirem
+      // com o botao de publicar desligado.
+      const eventoId = await ctx.db.insert("calendarioEventos", {
         titulo: aviso.titulo,
         data: aviso.dataEvento,
         descricao: aviso.descricao,
         origem: "aviso-ia",
+        publicadoNoSite: false,
         criadoEm: Date.now(),
       });
+      await createActionAuditLog(ctx, "CREATE", "calendarioEventos", eventoId);
       created++;
     }
     return { created };
