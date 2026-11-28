@@ -127,15 +127,27 @@ export const migrarIaParaTabela = internalMutation({
 });
 
 /**
- * Despublica do site os eventos criados pela IA (origem "aviso-ia") de hoje em
- * diante (#382). Eventos de pessoa e eventos passados nao sao tocados.
+ * Despublica do site os eventos criados pela IA (origem "aviso-ia"), futuros e
+ * passados (#382). Eventos de pessoa nao sao tocados.
  *
- * Sem `aplicar`: so lista (simulacao) — id, titulo, data, valor atual de
- * `publicadoNoSite` e se sera alterado. Com `aplicar: true`: grava
+ * Passados entram porque o formulario de edicao abre um evento sem o campo com
+ * o botao de publicar ligado (`?? true`): corrigir a data de um evento antigo da
+ * IA para o futuro o republicaria sem ninguem escolher. Vale a decisao 10 do PRD:
+ * despublicar todos os de origem "aviso-ia" que nao estao com `false`, inclusive
+ * os que estao com `true` (nao ha como saber se foi escolha ou so edicao de
+ * titulo/data); uma pessoa republica no painel Agenda os que quiser.
+ *
+ * Sem `aplicar`: so lista (simulacao) — id, titulo, data, se e passado, valor
+ * atual de `publicadoNoSite` e se sera alterado. Com `aplicar: true`: grava
  * `publicadoNoSite: false` nos que nao estao com `false` (em todos, ou so nos
  * `ids` informados) e registra auditoria (campo alterado + motivo) para cada um.
- * Idempotente: rodar de novo nao grava nada. Nao ha indice por `origem`, entao
- * le o intervalo do indice by_data (de hoje em diante) e seleciona em memoria.
+ * Idempotente: rodar de novo nao grava nada.
+ *
+ * Leitura: nao ha indice por `origem`, entao le a tabela inteira pelo indice
+ * by_data e seleciona em memoria (sem `.filter()` de banco). Volume (estimado,
+ * nao medido em producao): o calendario de uma igreja tem ordem de centenas de
+ * eventos no total; a funcao roda so por linha de comando, uma ou duas vezes, e
+ * cabe folgado no limite de uma transacao.
  *
  * Simular: npx convex run gravacoes/migrations:despublicarEventosAvisoIa --prod
  * Aplicar: npx convex run gravacoes/migrations:despublicarEventosAvisoIa '{"aplicar":true}' --prod
@@ -146,13 +158,11 @@ export const despublicarEventosAvisoIa = internalMutation({
     ids: v.optional(v.array(v.id("calendarioEventos"))),
   },
   handler: async (ctx, { aplicar, ids }) => {
-    // Mesmo "hoje" e mesmo intervalo da agenda publica (convex/public/agenda.ts)
+    // Mesmo "hoje" da agenda publica (convex/public/agenda.ts); aqui so serve
+    // para marcar quais eventos ja passaram
     const hoje = getSaoPauloDateString();
-    const futuros = await ctx.db
-      .query("calendarioEventos")
-      .withIndex("by_data", (q) => q.gte("data", hoje))
-      .collect();
-    const eventosIa = futuros.filter((e) => e.origem === "aviso-ia");
+    const todos = await ctx.db.query("calendarioEventos").withIndex("by_data").collect();
+    const eventosIa = todos.filter((e) => e.origem === "aviso-ia");
 
     const escolhidos = ids ? new Set<string>(ids) : null;
     const deveAlterar = (e: (typeof eventosIa)[number]) =>
@@ -162,12 +172,13 @@ export const despublicarEventosAvisoIa = internalMutation({
       id: e._id,
       titulo: e.titulo,
       data: e.data,
+      passado: e.data < hoje,
       publicadoNoSite: e.publicadoNoSite ?? null,
       alterar: deveAlterar(e),
     }));
 
-    // Ids informados que nao sao evento da IA de hoje em diante (de pessoa,
-    // passado ou inexistente): ignorados, so reportados.
+    // Ids informados que nao sao evento da IA (de pessoa ou inexistente):
+    // ignorados, so reportados.
     const idsIgnorados = ids
       ? ids.filter((id) => !eventosIa.some((e) => e._id === id))
       : [];
@@ -193,7 +204,7 @@ export const despublicarEventosAvisoIa = internalMutation({
     }
 
     console.log(
-      `despublicarEventosAvisoIa: ${eventos.length} eventos da IA de ${hoje} em diante, aplicar=${!!aplicar}, alterados=${alterados}`,
+      `despublicarEventosAvisoIa: ${eventos.length} eventos da IA (hoje = ${hoje}), aplicar=${!!aplicar}, alterados=${alterados}`,
     );
     return { aplicar: !!aplicar, hoje, eventos, idsIgnorados, alterados };
   },

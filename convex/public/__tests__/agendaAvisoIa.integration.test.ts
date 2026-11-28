@@ -174,7 +174,7 @@ describe("agenda publica", () => {
 });
 
 describe("despublicarEventosAvisoIa", () => {
-  it("sem aplicar: lista os eventos da IA futuros com o valor atual e nao grava nada", async () => {
+  it("sem aplicar: lista os eventos da IA, futuros e passados, com o valor atual e nao grava nada", async () => {
     const t = novoTeste();
     const c = await seedCenario(t);
     const logsAntes = await totalLogs(t);
@@ -184,26 +184,37 @@ describe("despublicarEventosAvisoIa", () => {
     expect(r.aplicar).toBe(false);
     expect(r.alterados).toBe(0);
     const porId = new Map(r.eventos.map((e) => [e.id as string, e]));
-    expect([...porId.keys()].sort()).toEqual([c.semCampo, c.comTrue, c.comFalse].sort());
+    // Evento de pessoa (c.pessoa) nao entra; os da IA entram, passados inclusive
+    expect([...porId.keys()].sort()).toEqual(
+      [c.semCampo, c.comTrue, c.comFalse, c.passado, c.multiDia].sort(),
+    );
     expect(porId.get(c.semCampo)?.publicadoNoSite).toBeNull();
     expect(porId.get(c.comTrue)?.publicadoNoSite).toBe(true);
     expect(porId.get(c.comFalse)?.publicadoNoSite).toBe(false);
+    expect(porId.get(c.passado)?.publicadoNoSite).toBeNull();
     expect(porId.get(c.semCampo)?.alterar).toBe(true);
     expect(porId.get(c.comTrue)?.alterar).toBe(true);
     expect(porId.get(c.comFalse)?.alterar).toBe(false);
+    expect(porId.get(c.passado)?.alterar).toBe(true);
+    expect(porId.get(c.multiDia)?.alterar).toBe(true);
+    expect(porId.get(c.semCampo)?.passado).toBe(false);
+    expect(porId.get(c.passado)?.passado).toBe(true);
+    expect(porId.get(c.multiDia)?.passado).toBe(true);
     expect(porId.get(c.comTrue)).toMatchObject({ titulo: "Cafe da manha das irmas", data: EM_20_DIAS });
 
     // Nada gravado: valores e auditoria intactos
     const depois = await t.run(async (ctx) => ({
       semCampo: await ctx.db.get(c.semCampo),
       comTrue: await ctx.db.get(c.comTrue),
+      passado: await ctx.db.get(c.passado),
     }));
     expect(depois.semCampo?.publicadoNoSite).toBeUndefined();
     expect(depois.comTrue?.publicadoNoSite).toBe(true);
+    expect(depois.passado?.publicadoNoSite).toBeUndefined();
     expect(await totalLogs(t)).toBe(logsAntes);
   });
 
-  it("com aplicar: despublica sem campo e true, some da agenda e mantem o evento de pessoa", async () => {
+  it("com aplicar: despublica sem campo e true (futuros e passados), some da agenda e mantem o evento de pessoa", async () => {
     const t = novoTeste();
     const c = await seedCenario(t);
     const antes = await idsNaAgenda(t);
@@ -213,17 +224,22 @@ describe("despublicarEventosAvisoIa", () => {
     const r = await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, {
       aplicar: true,
     });
-    expect(r.alterados).toBe(2);
+    // semCampo, comTrue, passado e multiDia; comFalse ja estava false
+    expect(r.alterados).toBe(4);
 
     const depois = await t.run(async (ctx) => ({
       semCampo: await ctx.db.get(c.semCampo),
       comTrue: await ctx.db.get(c.comTrue),
       comFalse: await ctx.db.get(c.comFalse),
+      passado: await ctx.db.get(c.passado),
+      multiDia: await ctx.db.get(c.multiDia),
       pessoa: await ctx.db.get(c.pessoa),
     }));
     expect(depois.semCampo?.publicadoNoSite).toBe(false);
     expect(depois.comTrue?.publicadoNoSite).toBe(false);
     expect(depois.comFalse?.publicadoNoSite).toBe(false);
+    expect(depois.passado?.publicadoNoSite).toBe(false);
+    expect(depois.multiDia?.publicadoNoSite).toBe(false);
     expect(depois.pessoa?.publicadoNoSite).toBe(true);
 
     const agenda = await idsNaAgenda(t);
@@ -234,6 +250,7 @@ describe("despublicarEventosAvisoIa", () => {
     // Auditoria so para quem mudou; quem ja estava false nao ganha registro
     expect((await logsDe(t, c.semCampo)).length).toBeGreaterThan(0);
     expect((await logsDe(t, c.comTrue)).length).toBeGreaterThan(0);
+    expect((await logsDe(t, c.passado)).length).toBeGreaterThan(0);
     expect(await logsDe(t, c.comFalse)).toHaveLength(0);
     expect(await logsDe(t, c.pessoa)).toHaveLength(0);
   });
@@ -257,26 +274,36 @@ describe("despublicarEventosAvisoIa", () => {
     expect((await idsNaAgenda(t)).has(c.semCampo)).toBe(true);
   });
 
-  it("ids de evento de pessoa ou de evento passado sao ignorados", async () => {
+  it("ids de evento de pessoa ou inexistente sao ignorados; evento da IA passado informado e alterado", async () => {
     const t = novoTeste();
     const c = await seedCenario(t);
+    const apagado = await seedEvento(t, {
+      titulo: "Evento apagado",
+      data: AMANHA,
+      origem: "aviso-ia",
+    });
+    await t.run(async (ctx) => ctx.db.delete(apagado));
 
     const r = await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, {
       aplicar: true,
-      ids: [c.pessoa, c.passado, c.multiDia],
+      ids: [c.pessoa, apagado, c.passado],
     });
-    expect(r.alterados).toBe(0);
-    expect([...r.idsIgnorados].sort()).toEqual([c.pessoa, c.passado, c.multiDia].sort());
+    expect(r.alterados).toBe(1);
+    expect([...r.idsIgnorados].sort()).toEqual([c.pessoa, apagado].sort());
 
     const depois = await t.run(async (ctx) => ({
       pessoa: await ctx.db.get(c.pessoa),
       passado: await ctx.db.get(c.passado),
+      multiDia: await ctx.db.get(c.multiDia),
       semCampo: await ctx.db.get(c.semCampo),
     }));
     expect(depois.pessoa?.publicadoNoSite).toBe(true);
-    expect(depois.passado?.publicadoNoSite).toBeUndefined();
+    expect(depois.passado?.publicadoNoSite).toBe(false);
+    // Fora de `ids`: intactos
+    expect(depois.multiDia?.publicadoNoSite).toBeUndefined();
     expect(depois.semCampo?.publicadoNoSite).toBeUndefined();
-    expect(await totalLogs(t)).toBe(0);
+    expect(await logsDe(t, c.pessoa)).toHaveLength(0);
+    expect((await logsDe(t, c.passado)).length).toBeGreaterThan(0);
   });
 
   it("segunda aplicacao seguida nao grava nem audita nada", async () => {
@@ -293,7 +320,7 @@ describe("despublicarEventosAvisoIa", () => {
     expect(await totalLogs(t)).toBe(logsDepoisDaPrimeira);
   });
 
-  it("janela igual a da agenda publica: data de hoje entra; evento de varios dias iniciado ontem nao", async () => {
+  it("evento de varios dias iniciado ontem: fora da agenda publica, mas dentro da correcao", async () => {
     const t = novoTeste();
     const hoje = await seedEvento(t, {
       titulo: "Reuniao de hoje",
@@ -307,10 +334,92 @@ describe("despublicarEventosAvisoIa", () => {
       origem: "aviso-ia",
     });
 
+    // A agenda publica comeca em "hoje" pela data de inicio: o de hoje aparece
+    // e o iniciado ontem nao (mesmo com dataFim no futuro)
+    const agendaAntes = await idsNaAgenda(t);
+    expect(agendaAntes.has(hoje)).toBe(true);
+    expect(agendaAntes.has(multiDia)).toBe(false);
+
+    // A correcao nao depende dessa janela: cobre os dois
     const r = await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, {});
-    const ids = r.eventos.map((e) => e.id as string);
-    expect(ids).toContain(hoje);
-    expect(ids).not.toContain(multiDia);
+    const porId = new Map(r.eventos.map((e) => [e.id as string, e]));
+    expect(porId.get(hoje)?.passado).toBe(false);
+    expect(porId.get(multiDia)?.passado).toBe(true);
+    expect(porId.get(hoje)?.alterar).toBe(true);
+    expect(porId.get(multiDia)?.alterar).toBe(true);
+
+    await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, { aplicar: true });
+    expect((await idsNaAgenda(t)).has(hoje)).toBe(false);
+  });
+
+  it("evento passado sem o campo vira false com auditoria de campo e de motivo", async () => {
+    const t = novoTeste();
+    const c = await seedCenario(t);
+    await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, { aplicar: true });
+
+    const logs = await logsDe(t, c.passado);
+    expect(logs).toHaveLength(2);
+    const campo = logs.find((l) => l.action === "FIELD_CHANGE");
+    expect(campo?.field).toBe("publicadoNoSite");
+    expect(campo?.to).toBe(false);
+    expect(campo?.from).toBeUndefined();
+    expect(String(logs.find((l) => l.field === "motivo")?.to)).toContain("#382");
+  });
+
+  it("evento passado ja com true tambem vira false (decisao 10: despublicar todos os aviso-ia)", async () => {
+    // Decisao 10, opcao A: nao ha como distinguir "true por escolha" de "true
+    // gravado so porque alguem editou titulo/data". Vale para passados e futuros.
+    const t = novoTeste();
+    const passadoTrue = await seedEvento(t, {
+      titulo: "Evento antigo publicado",
+      data: ONTEM,
+      origem: "aviso-ia",
+      publicadoNoSite: true,
+    });
+    const passadoFalse = await seedEvento(t, {
+      titulo: "Evento antigo ja oculto",
+      data: ONTEM,
+      origem: "aviso-ia",
+      publicadoNoSite: false,
+    });
+
+    const r = await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, {
+      aplicar: true,
+    });
+    expect(r.alterados).toBe(1);
+
+    const depois = await t.run(async (ctx) => ({
+      passadoTrue: await ctx.db.get(passadoTrue),
+      passadoFalse: await ctx.db.get(passadoFalse),
+    }));
+    expect(depois.passadoTrue?.publicadoNoSite).toBe(false);
+    expect(depois.passadoFalse?.publicadoNoSite).toBe(false);
+    expect((await logsDe(t, passadoTrue)).find((l) => l.field === "publicadoNoSite")?.from).toBe(true);
+    // Quem ja estava false nao ganha registro
+    expect(await logsDe(t, passadoFalse)).toHaveLength(0);
+  });
+
+  it("evento passado corrigido nao e republicado ao mudar a data para o futuro", async () => {
+    const t = novoTeste();
+    const c = await seedCenario(t);
+    const admin = await seedAdminCalendario(t);
+
+    // Sem a correcao, o evento passado sem o campo entra na agenda ao ganhar data futura
+    const controle = await seedEvento(t, {
+      titulo: "Gincana antiga (controle)",
+      data: ONTEM,
+      origem: "aviso-ia",
+    });
+    await admin.mutation(api.calendario.mutations.update, { id: controle, data: EM_10_DIAS });
+    expect((await idsNaAgenda(t)).has(controle)).toBe(true);
+
+    await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, { aplicar: true });
+    await admin.mutation(api.calendario.mutations.update, { id: c.passado, data: EM_10_DIAS });
+
+    const evento = await t.run(async (ctx) => ctx.db.get(c.passado));
+    expect(evento?.data).toBe(EM_10_DIAS);
+    expect(evento?.publicadoNoSite).toBe(false);
+    expect((await idsNaAgenda(t)).has(c.passado)).toBe(false);
   });
 
   it("auditoria: por evento alterado, um registro do campo publicadoNoSite e um com o motivo", async () => {
@@ -318,7 +427,7 @@ describe("despublicarEventosAvisoIa", () => {
     const c = await seedCenario(t);
     await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, { aplicar: true });
 
-    for (const id of [c.semCampo, c.comTrue]) {
+    for (const id of [c.semCampo, c.comTrue, c.passado, c.multiDia]) {
       const logs = await logsDe(t, id);
       expect(logs).toHaveLength(2);
 
