@@ -52,7 +52,7 @@ function Unidade({ valor, rotulo }: { valor: number; rotulo: string }) {
  * Contagem regressiva animada para o próximo culto (ilha client).
  * SSR/primeiro render mostram só a linha estática (sem hydration mismatch);
  * após montar, o contador entra. Quando o horário chega, vira o selo
- * "estamos reunidos agora" pela janela de 2h.
+ * "Culto em andamento" pela janela de 2h.
  */
 export function CultoCountdown({
   data,
@@ -89,7 +89,7 @@ export function CultoCountdown({
       {emCulto && (
         <p className="cc-live">
           <span className="cc-dot" aria-hidden />
-          Estamos reunidos agora — venha como está
+          Culto em andamento
         </p>
       )}
       {ehDomingo && (
