@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useRouter } from "next/navigation";
@@ -59,18 +59,51 @@ function NovaGravacaoForm() {
   // Endereco do audio ja enviado quando a criacao falhou: a nova tentativa nao reenvia.
   const [audioPendente, setAudioPendente] = useState<string | null>(null);
 
+  // O FileUpload avisa enquanto comprime ou envia: nesse tempo nao da para voltar.
+  const [uploading, setUploading] = useState(false);
+
   const titulo = tituloDigitado ?? (tipo ? tituloProvisorio(tipo, data) : "");
 
+  // Valores atuais para o callback do envio, que pode terminar depois de a
+  // tela mudar (o callback guardado na hora do clique ficaria com valores velhos).
+  // step null = tela desmontada.
+  const atual = useRef<{
+    step: Step | null;
+    tipo: Tipo | "";
+    data: string;
+    titulo: string;
+    pregadorNome: string;
+    textoBase: string;
+  }>({ step, tipo, data, titulo, pregadorNome, textoBase });
+  useEffect(() => {
+    atual.current = { step, tipo, data, titulo, pregadorNome, textoBase };
+  });
+  useEffect(() => {
+    const ref = atual;
+    return () => {
+      ref.current.step = null;
+    };
+  }, []);
+
   const criarGravacao = async (audioUrl: string) => {
-    if (!tipo) return;
+    const c = atual.current;
+    // Tela desmontada: nao ha onde mostrar nada.
+    if (c.step === null) return;
+    // Saiu do passo de envio antes de o envio terminar: nao cria; o audio fica
+    // guardado e a nova tentativa aparece ao voltar ao passo de envio.
+    if (c.step !== "upload") {
+      setAudioPendente(audioUrl);
+      return;
+    }
+    if (!c.tipo) return;
     setCreating(true);
     try {
       const id = await createGravacao({
-        titulo: titulo.trim(),
-        tipo,
-        data,
-        pregadorNome: pregadorNome.trim() || undefined,
-        textoBase: textoBase.trim() || undefined,
+        titulo: c.titulo.trim(),
+        tipo: c.tipo,
+        data: c.data,
+        pregadorNome: c.pregadorNome.trim() || undefined,
+        textoBase: c.textoBase.trim() || undefined,
         audioUrl,
       });
       toast.success("Gravação publicada");
@@ -267,6 +300,7 @@ function NovaGravacaoForm() {
                 accept="audio/*"
                 maxSizeMB={200}
                 onChange={handleAudioUploaded}
+                onBusyChange={setUploading}
                 label="Arraste ou clique para enviar"
               />
             )}
@@ -278,7 +312,7 @@ function NovaGravacaoForm() {
               </div>
             )}
 
-            {!creating && (
+            {!creating && !uploading && (
               <Button variant="outline" onClick={() => setStep("data")} className="w-full h-11 md:h-9">
                 <ArrowLeft className="h-4 w-4 mr-1" />
                 Voltar

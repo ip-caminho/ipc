@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Upload, X, Loader2, FileAudio, FileVideo, File as FileIcon } from "lucide-react";
@@ -17,6 +17,8 @@ interface FileUploadProps {
   value?: string;
   onChange: (url: string | undefined) => void;
   label?: string;
+  /** Opcional: avisa quando passa a comprimir/enviar (true) e quando termina (false). */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 function getFileIcon(accept?: string) {
@@ -33,6 +35,7 @@ export function FileUpload({
   value,
   onChange,
   label,
+  onBusyChange,
 }: FileUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { upload, isUploading, progress: uploadProgress } = useFileUpload();
@@ -40,6 +43,11 @@ export function FileUpload({
   const [dragOver, setDragOver] = useState(false);
   const Icon = getFileIcon(accept);
   const isAudio = accept?.includes("audio");
+  const isBusy = isCompressing || isUploading;
+
+  useEffect(() => {
+    onBusyChange?.(isBusy);
+  }, [isBusy, onBusyChange]);
 
   const handleFile = async (file: File) => {
     // For audio, validate size AFTER compression (raw files can be huge)
@@ -105,8 +113,6 @@ export function FileUpload({
       </div>
     );
   }
-
-  const isBusy = isCompressing || isUploading;
 
   return (
     <div
