@@ -3,14 +3,14 @@ import type { Doc } from "../_generated/dataModel";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import {
-  checkAnyPermission,
   checkPermission,
   requirePermission,
 } from "../_shared/requirePermission";
 
 // Remove do payload das listas os campos pesados legados (pre-migracao) e os
-// textos de IA que nenhuma lista usa: resumo e descricao (suspensos, #383) e
-// iaFrases (frase-chave + 14 frases por item)
+// campos de IA que nenhuma lista usa: resumo e descricao (suspensos, #383),
+// iaFrases (frase-chave + 14 frases por item), iaAvisos e o estado do
+// processamento (iaStatus, iaErro)
 function semCamposPesados<
   T extends {
     iaTranscricao?: unknown;
@@ -18,14 +18,30 @@ function semCamposPesados<
     resumo?: unknown;
     descricao?: unknown;
     iaFrases?: unknown;
+    iaAvisos?: unknown;
+    iaStatus?: unknown;
+    iaErro?: unknown;
   },
 >(g: T) {
-  const { iaTranscricao, iaResultado, resumo, descricao, iaFrases, ...leve } = g;
+  const {
+    iaTranscricao,
+    iaResultado,
+    resumo,
+    descricao,
+    iaFrases,
+    iaAvisos,
+    iaStatus,
+    iaErro,
+    ...leve
+  } = g;
   void iaTranscricao;
   void iaResultado;
   void resumo;
   void descricao;
   void iaFrases;
+  void iaAvisos;
+  void iaStatus;
+  void iaErro;
   return leve;
 }
 
@@ -182,12 +198,9 @@ export const listRecentesByTipo = query({
 export const getById = query({
   args: { id: v.id("gravacoes") },
   handler: async (ctx, { id }) => {
-    // Resumo, descricao, transcricao e resultado da IA so vao para quem abre a
-    // tela de edicao (#383). Quem gerencia paga uma checagem; o membro, duas.
-    const gerencia = await checkAnyPermission(ctx, [
-      "gravacoes:update",
-      "gravacoes:process_ai",
-    ]);
+    // Resumo e descricao so vao para quem abre a tela de edicao (#383): quem
+    // tem gravacoes:update paga uma checagem; o membro, duas.
+    const gerencia = await checkPermission(ctx, "gravacoes:update");
     if (!gerencia) await requirePermission(ctx, "gravacoes:read");
 
     const gravacao = await ctx.db.get(id);
@@ -210,35 +223,39 @@ export const getById = query({
       }
     }
 
-    if (!gerencia) {
-      // Sem os textos de IA, e sem nem ler gravacoesIA (documento pesado).
-      // undefined e descartado na serializacao: a chave nao chega ao cliente.
-      return {
-        ...gravacao,
-        resumo: undefined,
-        descricao: undefined,
-        iaTranscricao: undefined,
-        iaResultado: undefined,
-        iaFrases: undefined,
-        pregadorInfo,
-        serieInfo,
-      };
-    }
+    // Os campos do antigo processamento por IA (transcricao, analise, frases,
+    // avisos, estado) ficam guardados no banco, mas ninguem os recebe, e
+    // gravacoesIA nem e lida.
+    const {
+      iaTranscricao,
+      iaResultado,
+      iaFrases,
+      iaAvisos,
+      inicioAvisos,
+      fimAvisos,
+      iaStatus,
+      iaErro,
+      iaProcessadoEm,
+      iaProcessadoPor,
+      resumo,
+      descricao,
+      ...base
+    } = gravacao;
+    void iaTranscricao;
+    void iaResultado;
+    void iaFrases;
+    void iaAvisos;
+    void inicioAvisos;
+    void fimAvisos;
+    void iaStatus;
+    void iaErro;
+    void iaProcessadoEm;
+    void iaProcessadoPor;
 
-    // Transcricao/resultado moram em gravacoesIA; fallback aos campos legados
-    // do proprio doc enquanto a migracao nao roda
-    const ia = await ctx.db
-      .query("gravacoesIA")
-      .withIndex("by_gravacao", (q) => q.eq("gravacaoId", id))
-      .first();
+    // A aba Dados da edicao mostra e edita resumo e descricao.
+    const textos = gerencia ? { resumo, descricao } : {};
 
-    return {
-      ...gravacao,
-      iaTranscricao: ia?.transcricao ?? gravacao.iaTranscricao,
-      iaResultado: ia?.resultado ?? gravacao.iaResultado,
-      pregadorInfo,
-      serieInfo,
-    };
+    return { ...base, ...textos, pregadorInfo, serieInfo };
   },
 });
 

@@ -196,26 +196,6 @@ describe("todo papel herda o papel membro — demais pontos de checagem", () => 
     expect(depois?.status).toBe("RESPONDIDO");
   });
 
-  it("P4: gravacoes/ai (startProcessing) passa do gate de permissão", async () => {
-    const t = convexTest(schema, modules);
-    const { ctx } = await prepararObreiro(t, "gravacoes:process_ai");
-    const gId = await t.run(async (ctx) =>
-      ctx.db.insert("gravacoes", {
-        titulo: "Sermao IA",
-        tipo: "SERMAO",
-        data: "2026-06-01",
-        status: "PUBLICADO",
-        iaStatus: "TRANSCREVENDO",
-      } as any)
-    );
-
-    // Passa do gate e cai na checagem seguinte; sem a herança a mensagem
-    // seria "Sem permissao para processar com IA".
-    await expect(
-      ctx.mutation(api.gravacoes.ai.startProcessing, { id: gId })
-    ).rejects.toThrow(/Processamento ja em andamento/);
-  });
-
   it("P5: pastoreio/queries lista visitas com pastoreio:read herdada", async () => {
     const t = convexTest(schema, modules);
     const { ctx, membroId } = await prepararObreiro(t, "pastoreio:read");
