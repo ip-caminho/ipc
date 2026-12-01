@@ -530,7 +530,7 @@ Series sao referenciadas pelo campo `serieId` nas gravacoes e exibidas como badg
 | `gravacoes:update`     | Editar dados, publicar/despublicar, marcar o trecho; abrir a tela de edicao; ver resumo e descricao guardados |
 | `gravacoes:delete`     | Excluir gravacao                  |
 
-`gravacoes:process_ai` deixou de existir. A string antiga que sobrou em `rolePermissions` ou em `membros.permissions` e residuo inofensivo: nao concede nada.
+A permissao de processar com IA deixou de existir. A string antiga que sobrou em `rolePermissions` ou em `membros.permissions` e residuo inofensivo: nao concede nada.
 
 `/gravacoes/nova` e `/gravacoes/lote` exigem `gravacoes:create` **e** `gravacoes:update` (`AllPermissionsGate`) e o backend confere as duas. A pagina de edicao exige `gravacoes:update`; botoes individuais sao protegidos com `PermissionGate`.
 

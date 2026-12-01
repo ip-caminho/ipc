@@ -62,7 +62,7 @@ Apos a criacao, a pagina recarrega completamente para que o `PermissionsProvider
 
 ### 2. Avisos do culto (removido)
 
-O card "Avisos" (secao "Hoje", `TodaySection`) e o contador de avisos nao lidos sairam da dashboard (#388). Os avisos extraidos pela IA e a tabela `avisosLeituras` ficam guardados no banco, sem tela. Aviso interno da igreja e o modulo `/avisos` (pauta interna).
+O card "Avisos" (secao "Hoje") e o contador de avisos nao lidos sairam da dashboard (#388). Os avisos extraidos pela IA e a tabela de leituras de avisos ficam guardados no banco, sem tela. Aviso interno da igreja e o modulo `/avisos` (pauta interna).
 
 ### 3. Aniversariantes do Mes
 
