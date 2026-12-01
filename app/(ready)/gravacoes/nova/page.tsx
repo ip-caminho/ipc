@@ -84,6 +84,9 @@ function NovaGravacaoForm() {
       ref.current.step = null;
     };
   }, []);
+  // Impede segunda criacao enquanto uma ja esta em andamento (o estado "creating"
+  // so chega na proxima renderizacao; o ref vale na hora).
+  const criandoRef = useRef(false);
 
   const criarGravacao = async (audioUrl: string) => {
     const c = atual.current;
@@ -96,6 +99,8 @@ function NovaGravacaoForm() {
       return;
     }
     if (!c.tipo) return;
+    if (criandoRef.current) return;
+    criandoRef.current = true;
     setCreating(true);
     try {
       const id = await createGravacao({
@@ -110,6 +115,7 @@ function NovaGravacaoForm() {
       // Mantem "creating" ligado ate a tela trocar, para nao enviar duas vezes.
       router.replace(`/gravacoes/${id}/admin`);
     } catch (error) {
+      criandoRef.current = false;
       setAudioPendente(audioUrl);
       setCreating(false);
       toast.error(error instanceof Error ? error.message : "Erro ao criar gravação");
@@ -294,15 +300,17 @@ function NovaGravacaoForm() {
                 </Button>
               </div>
             ) : (
-              <FileUpload
-                folder="gravacoes-audio"
-                entityId="new"
-                accept="audio/*"
-                maxSizeMB={200}
-                onChange={handleAudioUploaded}
-                onBusyChange={setUploading}
-                label="Arraste ou clique para enviar"
-              />
+              !creating && (
+                <FileUpload
+                  folder="gravacoes-audio"
+                  entityId="new"
+                  accept="audio/*"
+                  maxSizeMB={200}
+                  onChange={handleAudioUploaded}
+                  onBusyChange={setUploading}
+                  label="Arraste ou clique para enviar"
+                />
+              )
             )}
 
             {creating && !audioPendente && (

@@ -47,6 +47,8 @@ export function FileUpload({
 
   useEffect(() => {
     onBusyChange?.(isBusy);
+    // Se desmontar ocupado, avisa que liberou (senao quem escuta fica travado).
+    return () => onBusyChange?.(false);
   }, [isBusy, onBusyChange]);
 
   const handleFile = async (file: File) => {
