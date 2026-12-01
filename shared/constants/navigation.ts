@@ -294,7 +294,7 @@ export const GESTAO_SECTIONS: NavSection[] = [
         label: "Gerenciar gravações",
         href: "/admin/gravacoes",
         icon: Mic,
-        description: "Upload, processamento IA e publicação",
+        description: "Upload e publicação",
         permission: "gravacoes:update",
         modulo: "gravacoes",
       },
