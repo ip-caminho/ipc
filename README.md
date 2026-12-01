@@ -23,7 +23,7 @@ npm run dev
 
 App em http://localhost:3000.
 
-> Segredos de backend (B2, Deepgram, chaves de LLM, VAPID privado) **não** ficam
+> Segredos de backend (B2, VAPID privado) **não** ficam
 > no `.env.local` — moram nas env vars do Convex (dashboard ou `npx convex env`).
 
 ## Comandos
