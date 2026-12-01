@@ -58,7 +58,7 @@ Total de 38 permissoes organizadas em 12 modulos:
 | Membros | `read`, `create`, `update`, `delete`, `self_service` |
 | Entidades | `read`, `create`, `update`, `delete` |
 | Diretorio | `read` |
-| Gravacoes | `read`, `create`, `update`, `delete`, `process_ai` |
+| Gravacoes | `read`, `create`, `update`, `delete`, `share` |
 | Escalas | `read`, `create`, `update`, `delete` |
 | Auditoria | `read` |
 | Pastoreio | `read`, `create`, `update`, `delete` |

@@ -50,7 +50,7 @@ types/            # TypeScript types
 ## Pipeline de Audio (Gravacoes)
 
 ```
-Selecao → Compressao (FFmpeg.wasm) → Validacao pos-compressao → Upload (B2) → IA (Deepgram + Claude)
+Selecao → Compressao (FFmpeg.wasm) → Validacao pos-compressao → Upload (B2) → Publicacao
 ```
 
 1. **Selecao**: `FileUpload` com `accept="audio/*"` no `GravacaoForm`
@@ -63,22 +63,20 @@ Selecao → Compressao (FFmpeg.wasm) → Validacao pos-compressao → Upload (B2
 4. **Validacao pos-compressao**: Rejeita se comprimido ainda > maxSizeMB (100MB no GravacaoForm)
 5. **Upload**: Presigned URL (S3 SDK → B2), chave `gravacoes-audio/{entityId}_{timestamp}.mp3`
 6. **CDN**: URL publica via `https://cdn.yhc.com.br/` (Cloudflare + B2 Bandwidth Alliance)
-7. **Pipeline IA** (acionado por botao "Processar com IA"):
-   - Backend baixa audio do CDN → buffer
-   - **Deepgram** (nova-2, pt-BR, paragraphs:true) → transcricao com timestamps por paragrafo
-   - **Claude Sonnet** → analise teologica, deteccao de inicio/fim do sermao e avisos
-   - Salva: transcricao, resultado IA, `inicioSermao`/`fimSermao`, `inicioAvisos`/`fimAvisos`, `iaAvisos`
-8. **Playback**: Media Fragment URI (`#t=inicio,fim`) restringe seek ao trecho do sermao/avisos
+7. **Cadastro manual** (sem IA; nenhum audio ou texto vai para servico externo de IA):
+   - `/gravacoes/nova` e `/gravacoes/lote` criam por `gravacoes.mutations.create`, que ja grava a gravacao PUBLICADA (exige `gravacoes:create` e `gravacoes:update` e so aceita `audioUrl` da pasta `gravacoes-audio/`)
+   - Titulo, pregador e passagem sao digitados; o trecho do sermao (`inicioSermao`/`fimSermao`) e opcional, marcado na aba Trechos da edicao
+   - `/subir-audio` (voluntarios) continua criando RASCUNHO
+   - Campos `ia*`, `youtubeUrl` e `inicioAvisos`/`fimAvisos` seguem no schema e nos documentos antigos, sem leitura nem escrita pelo sistema
+8. **Playback**: Media Fragment URI (`#t=inicio,fim`) restringe seek ao trecho do sermao; sem trecho marcado, toca o audio inteiro
 
 ### Arquivos-chave
 
 - `shared/files/hooks/useAudioCompressor.ts` — FFmpeg.wasm hook
 - `shared/files/components/FileUpload.tsx` — componente de upload com compressao integrada
 - `shared/files/components/SecureAudioPlayer.tsx` — player com restricao de trecho via Media Fragment
-- `convex/gravacoes/aiAction.ts` — pipeline Deepgram + Claude (internalAction)
-- `convex/gravacoes/ai.ts` — mutations para iniciar processamento e salvar resultados
+- `convex/gravacoes/mutations.ts` — criacao (ja publica), edicao, publicacao e exclusao
 - `convex/files/helpers.ts` — S3/B2 helpers, CDN URL, presigned upload
-- `features/gravacoes/components/AvisosSection.tsx` — exibicao dos avisos com player
 
 ## Comandos
 

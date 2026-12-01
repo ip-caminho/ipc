@@ -36,9 +36,8 @@ Estes arquivos sao usados por multiplos modulos. **Evitar editar em worktrees pa
 | `convex/preferencias/rbac.ts` | TODOS | Permissoes por role, `hasPermission()` |
 | `convex/preferencias/rbacHelpers.ts` | Pastoreio, todos que checam permissoes | `resolvePermissions()`, helpers de auth |
 | `convex/_shared/auditHelpers.ts` | Membros, Gravacoes, Escalas, Pastoreio, Pequenos Grupos | `createFieldAuditLogs()`, `createActionAuditLog()` |
-| `convex/_shared/llm/` | Gravacoes | `createLlmProvider()` (Anthropic, Gemini) |
 | `convex/files/helpers.ts` | Gravacoes, Membros | S3/B2 helpers, CDN URL, presigned upload |
-| `convex/files/signing.ts` | Gravacoes | `fetchB2File()` para pipeline IA |
+| `convex/files/signing.ts` | Gravacoes | `fetchB2File()` (baixa arquivo do B2) |
 | `types/auth.ts` | TODOS (frontend) | Tipos de auth/RBAC |
 
 ### Frontend Shared Files
@@ -109,8 +108,6 @@ features/membros/
 convex/gravacoes/
   mutations.ts
   queries.ts
-  aiAction.ts          # Pipeline Deepgram + Claude
-  ai.ts                # Mutations para iniciar/salvar IA
 
 app/(ready)/gravacoes/    # lista, nova, [id], admin
 
@@ -122,14 +119,13 @@ features/gravacoes/
 **Uses shared:**
 - `schema.ts` (gravacoes, serieGravacoes, comentarios, reacoes, escutas)
 - `_shared/auditHelpers.ts`
-- `_shared/llm/` (createLlmProvider — Anthropic, Gemini)
 - `convex/files/` (helpers.ts, signing.ts)
 - `shared/files/` (FileUpload, SecureAudioPlayer, useAudioCompressor)
 - `shared/components/MembroProfilePopover`
 - `shared/components/auth/*`
 - `types/auth.ts`
 
-**Nota:** Modulo mais complexo — pipeline de audio + IA + interacoes sociais.
+**Nota:** Modulo mais complexo — pipeline de audio (cadastro manual, sem IA) + interacoes sociais.
 
 ---
 
@@ -332,19 +328,19 @@ shared/files/
 
 ```
                   Uses →
-                | schema | rbac | rbacHelpers | auditHelpers | files/ | llm/ | auth types |
-Creates ↓       |--------|------|-------------|--------------|--------|------|------------|
-Membros         |   X    |  X   |             |      X       |   X    |      |     X      |
-Gravacoes       |   X    |  X   |             |      X       |   X    |  X   |     X      |
-Escalas         |   X    |  X   |             |      X       |        |      |     X      |
-Avisos          |   X    |  X   |             |              |        |      |     X      |
-Pastoreio       |   X    |  X   |      X      |      X       |        |      |     X      |
-Pedidos Oracao  |   X    |  X   |             |              |        |      |     X      |
-Pequenos Grupos |   X    |  X   |             |      X       |        |      |     X      |
-Preferencias    |   X    |  *   |      *      |              |        |      |     X      |
-Auth            |   X    |      |             |              |        |      |     X      |
-Audit           |   X    |      |             |      *       |        |      |            |
-Files           |   X    |      |             |              |   *    |      |            |
+                | schema | rbac | rbacHelpers | auditHelpers | files/ | auth types |
+Creates ↓       |--------|------|-------------|--------------|--------|------------|
+Membros         |   X    |  X   |             |      X       |   X    |     X      |
+Gravacoes       |   X    |  X   |             |      X       |   X    |     X      |
+Escalas         |   X    |  X   |             |      X       |        |     X      |
+Avisos          |   X    |  X   |             |              |        |     X      |
+Pastoreio       |   X    |  X   |      X      |      X       |        |     X      |
+Pedidos Oracao  |   X    |  X   |             |              |        |     X      |
+Pequenos Grupos |   X    |  X   |             |      X       |        |     X      |
+Preferencias    |   X    |  *   |      *      |              |        |     X      |
+Auth            |   X    |      |             |              |        |     X      |
+Audit           |   X    |      |             |      *       |        |            |
+Files           |   X    |      |             |              |   *    |            |
 ```
 
 `*` = modulo possui (owns) o arquivo shared

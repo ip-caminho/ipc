@@ -1,6 +1,6 @@
 # Modulo Gravacoes
 
-Modulo mais complexo do sistema. Gerencia gravacoes de pregacoes/sermoes, incluindo upload de audio, importacao do YouTube, pipeline de IA (transcricao + analise teologica), player de audio global, comentarios, reacoes, rastreamento de escutas e filtro por livro da Biblia.
+Gerencia gravacoes de pregacoes/sermoes: upload de audio com cadastro manual (publica direto), player de audio global, comentarios, reacoes, rastreamento de escutas e filtro por livro da Biblia. Nenhum audio ou texto e enviado para servico externo de IA (#388).
 
 ---
 
@@ -9,18 +9,17 @@ Modulo mais complexo do sistema. Gerencia gravacoes de pregacoes/sermoes, inclui
 1. [Visao geral](#visao-geral)
 2. [Schema (tabelas)](#schema-tabelas)
 3. [Rotas e paginas](#rotas-e-paginas)
-4. [Pipeline de IA](#pipeline-de-ia)
+4. [Cadastro manual](#cadastro-manual)
 5. [Player de audio global](#player-de-audio-global)
 6. [Comentarios](#comentarios)
 7. [Reacoes](#reacoes)
 8. [Rastreamento de escutas](#rastreamento-de-escutas)
 9. [Filtro por livro da Biblia](#filtro-por-livro-da-biblia)
 10. [Editor de segmentos](#editor-de-segmentos)
-11. [Avisos do culto](#avisos-do-culto)
-12. [Frases (carrossel)](#frases-carrossel)
-13. [Series de gravacoes](#series-de-gravacoes)
-14. [Permissoes (RBAC)](#permissoes-rbac)
-15. [Arquivos-chave](#arquivos-chave)
+11. [Frases (carrossel)](#frases-carrossel)
+12. [Series de gravacoes](#series-de-gravacoes)
+13. [Permissoes (RBAC)](#permissoes-rbac)
+14. [Arquivos-chave](#arquivos-chave)
 
 ---
 
@@ -28,11 +27,11 @@ Modulo mais complexo do sistema. Gerencia gravacoes de pregacoes/sermoes, inclui
 
 O modulo permite que a igreja gerencie gravacoes de cultos. O fluxo principal e:
 
-1. Admin faz upload de audio ou importa do YouTube
-2. Pipeline de IA transcreve (Deepgram) e analisa (Claude/LLM) o conteudo
-3. IA preenche automaticamente: titulo, pregador, passagem biblica, resumo, descricao, tags, timestamps do sermao/avisos, e avisos estruturados
-4. Admin revisa e publica
-5. Membros podem ouvir o sermao, reagir, comentar
+1. Quem tem `gravacoes:create` e `gravacoes:update` envia o audio em `/gravacoes/nova` (ou varios em `/gravacoes/lote`)
+2. A gravacao e criada ja PUBLICADA, com titulo, data, pregador e passagem digitados (no lote, o titulo vem do nome do arquivo)
+3. Na edicao (`/gravacoes/[id]/admin`), ajusta dados e, se quiser, marca o trecho do sermao
+4. Membros ouvem (sem trecho marcado, toca o audio inteiro), reagem e comentam
+5. Voluntarios enviam por `/subir-audio` (sem login, com token): nasce RASCUNHO e a equipe revisa e publica
 
 ### Tipos de gravacao
 
@@ -64,27 +63,20 @@ Tabela principal. Campos:
 | `tipo`                    | `SERMAO\|ESTUDO_BIBLICO\|PALESTRA\|OUTRO` | Tipo da gravacao           |
 | `serieId`                 | `Id<serieGravacoes>?`              | Referencia a serie                           |
 | `pregadorId`              | `Id<membros>?`                     | Pregador (se for membro)                     |
-| `pregadorNome`            | `string?`                           | Nome do pregador (texto livre ou auto-fill IA) |
+| `pregadorNome`            | `string?`                           | Nome do pregador (texto livre)               |
 | `data`                    | `string` (YYYY-MM-DD)              | Data da gravacao                             |
 | `descricao`               | `string?`                           | Descricao curta                              |
 | `resumo`                  | `string?`                           | Resumo longo (2-4 paragrafos)                |
 | `textoBase`               | `string?`                           | Passagem biblica (ex: "Romanos 8:28-30")     |
 | `audioUrl`                | `string?`                           | URL do audio no B2/CDN                       |
-| `youtubeUrl`              | `string?`                           | URL original do YouTube                      |
+| `youtubeUrl`              | `string?`                           | Legado: URL do YouTube (importacao removida; sem leitura nem escrita) |
 | `materiaisComplementares` | `string[]?`                         | URLs de materiais extras                     |
 | `tags`                    | `string[]?`                         | Tags de categorizacao                        |
 | `status`                  | `RASCUNHO\|PUBLICADO`              | Status de publicacao                         |
-| `iaStatus`                | `PENDENTE\|BAIXANDO\|TRANSCREVENDO\|ANALISANDO\|CONCLUIDO\|ERRO` | Status do processamento IA |
-| `iaErro`                  | `string?`                           | Mensagem de erro da IA                       |
-| `iaTranscricao`           | `string?`                           | Transcricao completa (Deepgram)              |
-| `iaResultado`             | `any?`                              | JSON com resultado da analise da IA          |
-| `iaProcessadoEm`         | `number?`                           | Timestamp de quando foi processado           |
-| `iaProcessadoPor`         | `Id<membros>?`                     | Quem solicitou o processamento               |
-| `inicioSermao`            | `number?`                           | Segundo de inicio do sermao no audio         |
-| `fimSermao`               | `number?`                           | Segundo de fim do sermao no audio            |
-| `inicioAvisos`            | `number?`                           | Segundo de inicio dos avisos no audio        |
-| `fimAvisos`               | `number?`                           | Segundo de fim dos avisos no audio           |
-| `iaAvisos`                | `{titulo, descricao}[]?`           | Avisos estruturados extraidos pela IA        |
+| `inicioSermao`            | `number?`                           | Segundo de inicio do sermao no audio (opcional, marcado na edicao) |
+| `fimSermao`               | `number?`                           | Segundo de fim do sermao no audio (opcional) |
+
+**Campos legados do antigo processamento por IA** (sem leitura nem escrita pelo sistema; ficam nos documentos antigos e no schema, nada foi apagado): `iaStatus`, `iaErro`, `iaTranscricao`, `iaResultado`, `iaFrases`, `iaProcessadoEm`, `iaProcessadoPor`, `inicioAvisos`, `fimAvisos`, `iaAvisos`. A transcricao e a analise ficam tambem na tabela `gravacoesIA`. `getById` nao entrega nenhum deles a ninguem e as listas tiram `iaAvisos`, `iaStatus` e `iaErro`.
 
 **Indices**: `by_tipo`, `by_status`, `by_data`, `by_pregador`, `by_serie`
 
@@ -163,7 +155,7 @@ Pagina de detalhe com layout fixo (header fixo + scroll no meio + input de comen
 
 **Layout**:
 
-1. **Topo fixo**: badge de passagem biblica, titulo, metadados (pregador + data formatada), botao "Ouvir sermao" (aparece somente se `iaStatus === "CONCLUIDO"` e `audioUrl` existe)
+1. **Topo fixo**: badge de passagem biblica, titulo, metadados (pregador + data formatada), botao "Ouvir" (aparece sempre que `audioUrl` existe; sem trecho marcado, toca o audio inteiro)
 2. **Area scrollavel**: resumo (expansivel se > 300 chars), tags, reacoes, header de comentarios, lista de comentarios
 3. **Rodape fixo**: input de comentario
 
@@ -175,191 +167,62 @@ Pagina de detalhe com layout fixo (header fixo + scroll no meio + input de comen
 
 **Arquivo**: `app/(ready)/gravacoes/[id]/admin/page.tsx`
 
-Pagina administrativa para gestao completa da gravacao. Requer permissao `gravacoes:update` ou `gravacoes:process_ai`.
+Pagina administrativa para gestao completa da gravacao. Requer permissao `gravacoes:update`.
 
-**Header**: titulo, badge de status IA (`IaStatusBadge`), botao de processar IA (`IaProcessarButton`), botoes publicar/despublicar, botao excluir.
-
-**Painel de progresso IA** (`IaProgressPanel`): exibido quando `iaStatus` nao e `null` e nem `CONCLUIDO`. Mostra steps visuais com barra de progresso.
+**Header**: titulo, botoes publicar/despublicar, botao excluir.
 
 **Tabs**:
 
 | Tab            | Conteudo                                               |
 |----------------|---------------------------------------------------------|
 | **Dados**      | `DadosEditor` — formulario completo de edicao          |
-| **Avisos**     | `AvisosEditor` — CRUD inline dos avisos                |
-| **Resultado IA** | `IaResultadoDisplay` — resultado da analise          |
 | **Trechos**    | `SegmentEditor` — ajuste de timestamps                 |
 | **Audio completo** | Player do audio completo (sem restricao de trecho) |
 
 **DadosEditor**: formulario com campos titulo, tipo (select), data, pregador, texto base, descricao (textarea), resumo (textarea), tags (separadas por virgula). Salva via `gravacoes.mutations.update`.
 
-**AvisosEditor**: lista de avisos editaveis com titulo e descricao. Permite adicionar e remover avisos. Salva via `gravacoes.mutations.update` (campo `iaAvisos`).
-
 **Mutations**: `gravacoes.mutations.update`, `gravacoes.mutations.publish`, `gravacoes.mutations.remove`
 
 ---
 
-## Pipeline de IA
+## Cadastro manual
 
-O pipeline de processamento e o cerne do modulo. Transforma audio bruto em conteudo estruturado.
+Nao ha processamento automatico: o audio sobe, a gravacao e criada e publicada, e o conteudo e digitado.
 
-### Fluxo completo
+### Criacao
 
-```
-                   Upload de audio                  YouTube URL
-                        |                               |
-                        v                               v
-               createFromAudio()               createFromYouTube()
-                        |                               |
-                        |                    downloadYouTubeAudio()
-                        |                     [Innertube → B2]
-                        |                               |
-                        +----------- PENDENTE ----------+
-                                        |
-                                        v
-                              processSermon()
-                                        |
-                            TRANSCREVENDO (Deepgram)
-                                        |
-                                        v
-                              ANALISANDO (Claude/LLM)
-                                        |
-                          +---------+-------+--------+
-                          |         |       |        |
-                      CONCLUIDO  (auto-fill campos)  ERRO
-```
+`gravacoes.mutations.create` e a unica porta de criacao das telas `/gravacoes/nova` e `/gravacoes/lote`:
 
-### Etapas detalhadas
+- exige **`gravacoes:create` e `gravacoes:update`** (criar ja publica, e publicar e poder de `update`); as duas telas mostram "Sem permissao" a quem nao tem as duas, antes de qualquer envio;
+- grava sempre `status: "PUBLICADO"` (nao ha argumento `status`);
+- so aceita `audioUrl` da pasta `gravacoes-audio/` do CDN (mesma regra do `/subir-audio`) e titulo nao vazio;
+- registra log de auditoria CREATE (usuario, membro e hora; o log nao guarda o conteudo);
+- nao agenda nenhuma funcao.
 
-#### 1. Criacao da gravacao
+| Tela | O que pede | Titulo |
+|------|-----------|--------|
+| `/gravacoes/nova` | tipo, data (ultimo domingo por padrao, data local), titulo, pregador e passagem (opcionais), audio | sugerido `"<tipo> — dd/MM/yyyy"`, acompanha a data ate ser editado |
+| `/gravacoes/lote` | audios (varios); tipo e data por arquivo | nome do arquivo sem extensao e sem prefixo de data; vazio cai no formato de `nova` |
 
-Tres formas de criar:
+Funcoes puras de titulo e data em `features/gravacoes/lib/rascunho.ts`: `tituloProvisorio`, `tituloDoArquivo`, `dataISOValida` e `hojeLocalISO`. A data vinda do nome do arquivo ("2025 03 30", "2025-03-30" ou "20250330") so vale se existir no calendario; senao usa hoje (data local, nao UTC).
 
-- **`ai.createFromAudio`**: recebe `audioUrl` ja no B2. Cria gravacao com titulo "Processando..." e dispara `processSermon` via scheduler.
-- **`ai.createFromYouTube`**: recebe URL do YouTube. Cria gravacao com titulo "Importando do YouTube..." e dispara `downloadYouTubeAudio` via scheduler.
-- **`mutations.create`**: criacao manual sem processamento automatico.
+Depois de criar em `nova`, a tela vai para `/gravacoes/[id]/admin` com o toast "Gravacao publicada", para marcar o trecho do sermao. Se `create` falhar depois do envio, a tela guarda o endereco do audio e oferece "Tentar de novo" sem reenviar.
 
-#### 2. Download do YouTube (`youtubeAction.ts`)
+### `/subir-audio` (voluntarios)
 
-Usa a biblioteca `youtubei.js` (Innertube) para acessar a API interna do YouTube. Etapas:
+Sem login, com token (`publicUpload.createRascunho`): cria RASCUNHO com titulo `"<tipo> — dd/MM/yyyy"` e a descricao "Enviado por ...". Nao muda com o fim da IA.
 
-1. Extrai video ID da URL (suporta `youtube.com/watch`, `youtu.be`, `youtube.com/live`, `youtube.com/embed`)
-2. Obttem info do video e seleciona stream de audio (best quality)
-3. Baixa stream em buffer
-4. Faz upload para B2 via S3 SDK (`PutObjectCommand`)
-5. Salva `audioUrl` e `titulo` (do video) na gravacao
-6. Dispara `processSermon` via scheduler
+### Trecho do sermao
 
-#### 3. Transcricao (`aiAction.ts` — Step 1)
+Opcional. Sem trecho, o player toca o audio inteiro. Marcado na aba Trechos da edicao (ver Editor de segmentos).
 
-Usa **Deepgram** (modelo `nova-2`, idioma `pt-BR`) com `smart_format`, `punctuate` e `paragraphs` ativados.
+### Lacunas conhecidas
 
-1. Baixa audio do B2 via `fetchB2File()`
-2. Envia buffer para Deepgram
-3. Extrai transcricao com timestamps por paragrafo no formato `[MM:SS] texto do paragrafo`
-4. Salva transcricao plana no campo `iaTranscricao` (mesmo se o proximo passo falhar)
-
-A versao com timestamps e enviada para a analise da IA — a versao plana e salva para exibicao.
-
-#### 4. Analise teologica (`aiAction.ts` — Step 2)
-
-Envia a transcricao com timestamps para um LLM (via `createLlmProvider()`) com um prompt detalhado que solicita:
-
-| Campo do resultado       | Descricao                                                   |
-|--------------------------|-------------------------------------------------------------|
-| `tituloSugerido`         | Titulo conciso (max 80 chars)                               |
-| `pregadorIdentificado`   | Nome do pregador se identificavel                           |
-| `temaCentral`            | `{titulo, passagemBiblica}`                                 |
-| `pontosChave`            | 3-5 pontos principais                                       |
-| `aplicacaoPratica`       | 2-4 aplicacoes praticas                                     |
-| `momentoInteracao`       | Momento marcante de interacao com a congregacao             |
-| `fraseChave`             | Frase mais impactante (citacao direta)                      |
-| `resumo`                 | Resumo em 2-4 paragrafos                                    |
-| `descricao`              | Descricao curta (max 2 frases)                              |
-| `frasesRedesSociais`     | 14 frases para posts                                        |
-| `descricoesInstagram`    | 14 descricoes para Instagram (com hashtags e CTA)           |
-| `tags`                   | 3-8 tags de categorizacao                                   |
-| `inicioSermao`           | Segundo de inicio do sermao                                 |
-| `fimSermao`              | Segundo de fim do sermao (apos momento de interacao)        |
-| `inicioAvisos`           | Segundo de inicio dos avisos                                |
-| `fimAvisos`              | Segundo de fim dos avisos                                   |
-| `avisos`                 | Array de `{titulo, descricao}` para cada aviso individual   |
-
-O prompt e especifico para o contexto **reformado/presbiteriano** e inclui regras detalhadas sobre o que considerar como inicio e fim do sermao (inclui saudacao e leitura biblica, exclui avisos e bencao).
-
-#### 5. Auto-fill
-
-Apos analise bem-sucedida, os campos da gravacao sao preenchidos automaticamente:
-
-- `titulo` ← `tituloSugerido`
-- `pregadorNome` ← `pregadorIdentificado`
-- `textoBase` ← `temaCentral.passagemBiblica`
-- `resumo`, `descricao`, `tags` ← direto do resultado
-- `inicioSermao`, `fimSermao`, `inicioAvisos`, `fimAvisos` ← timestamps
-- `iaAvisos` ← avisos estruturados
-
-#### 6. Status da IA
-
-| Status          | Descricao                                            |
-|-----------------|------------------------------------------------------|
-| `PENDENTE`      | Processamento agendado, aguardando inicio            |
-| `BAIXANDO`      | Baixando audio do YouTube                            |
-| `TRANSCREVENDO` | Deepgram processando o audio                         |
-| `ANALISANDO`    | LLM analisando a transcricao                         |
-| `CONCLUIDO`     | Processamento completo                               |
-| `ERRO`          | Falha em alguma etapa                                |
-
-#### 7. Retry inteligente
-
-A mutation `startProcessing` aceita um parametro `retryFrom`:
-
-- **`"BAIXANDO"`**: re-baixa do YouTube e refaz todo o pipeline
-- **`"TRANSCREVENDO"`**: re-transcreve e re-analisa (descarta transcricao anterior)
-- **`"ANALISANDO"`**: reutiliza a transcricao existente (`skipTranscription`) e refaz apenas a analise com LLM
-
-O `IaProgressPanel` detecta automaticamente qual etapa falhou com base nos dados disponveis (`iaTranscricao` existe? `audioUrl` existe?) e oferece botao de retry contextual.
-
-### Componentes de IA (frontend)
-
-#### `IaProcessarButton`
-
-Botao para iniciar/reprocessar IA. Tres estados:
-
-- **Sem processamento**: botao "Processar com IA" (sparkles icon)
-- **Processando**: botao desabilitado "Processando..." com spinner
-- **Apos conclusao/erro**: botao "Reprocessar com IA" ou "Tentar novamente"
-
-Exibe `AlertDialog` de confirmacao antes de processar.
-
-#### `IaStatusBadge`
-
-Badge colorido com o status atual:
-
-- `PENDENTE`, `BAIXANDO`, `TRANSCREVENDO`, `ANALISANDO`: variant `secondary` com spinner
-- `CONCLUIDO`: variant `default`
-- `ERRO`: variant `destructive` com tooltip mostrando `iaErro`
-
-#### `IaProgressPanel`
-
-Painel visual de progresso exibido enquanto o processamento esta ativo ou em erro. Funcionalidades:
-
-- **Barra de progresso**: percentual baseado na etapa atual
-- **Checklist de etapas**: icone de check (concluido), spinner (ativo), circulo vazio (pendente)
-- **Adaptativo ao YouTube**: se `youtubeUrl` existe, mostra etapa extra "Baixando audio do YouTube"
-- **Estado de erro**: mostra etapas concluidas, etapa que falhou (com AlertCircle), mensagem de erro, e botao "Tentar novamente" contextual
-
-#### `IaResultadoDisplay`
-
-Exibicao rica do resultado da analise em tabs:
-
-| Tab            | Conteudo                                                      |
-|----------------|---------------------------------------------------------------|
-| **Resumo**     | Tema central (com badge da passagem), pontos-chave, aplicacao pratica, momento de interacao, frase-chave (blockquote) |
-| **Frases**     | 14 frases para redes sociais com botao copiar individual + "Copiar todos" |
-| **Instagram**  | 14 descricoes para Instagram com botao copiar                 |
-| **Transcricao**| Transcricao completa em collapsible (preview de 500 chars)    |
-
-Cada secao tem botao `CopyButton` para copiar para clipboard.
+- **Auditoria**: o CREATE nao guarda conteudo (de uma gravacao excluida sobra so "criou" e "excluiu"); `/subir-audio` nao gera log; nao ha campo de motivo.
+- **Arquivo orfao**: fechar a aba entre o envio e a criacao, ou um item do lote que falha (sem nova tentativa), deixa audio no B2 sem gravacao; so a varredura manual (`convex/files/varredura.ts`) limpa.
+- **Edicao em duas abas**: `DadosEditor` copia a gravacao uma vez e salva os 8 campos; a segunda aba grava valores velhos por cima.
+- **Trecho digitado**: o editor aceita fim antes do inicio e tempo alem da duracao, e apagar o campo nao limpa o trecho.
+- **Passagem em texto livre**: o filtro por livro le `textoBase`; abreviacao pode ficar fora do filtro.
 
 ---
 
@@ -609,16 +472,14 @@ O botao trigger muda de `variant="outline"` para `variant="default"` quando um l
 
 ### `SegmentEditor` (`features/gravacoes/components/SegmentEditor.tsx`)
 
-Ferramenta administrativa para ajuste fino dos timestamps de inicio/fim do sermao e avisos.
+Ferramenta administrativa para marcar o trecho do sermao (inicio/fim). So le e grava `inicioSermao`/`fimSermao`; `inicioAvisos`/`fimAvisos` guardados nos documentos antigos nao sao lidos nem apagados.
 
 **Interface**:
 
 1. **Player de referencia**: elemento `<audio>` proprio (nao usa o global) com slider, play/pause e display de tempo. Permite navegar livremente pelo audio completo para encontrar os pontos exatos.
-2. **4 campos de timestamp** (formato `HH:MM:SS`):
+2. **2 campos de timestamp** (formato `HH:MM:SS`):
    - Inicio do sermao
    - Fim do sermao
-   - Inicio dos avisos
-   - Fim dos avisos
 3. **Botao de captura**: cada campo tem um botao que preenche o valor com a posicao atual do player de referencia
 4. **Botao salvar**: persiste via `gravacoes.mutations.update`
 
@@ -630,33 +491,11 @@ Ao iniciar o play no editor, o player global e pausado (`globalPlayer.pause()`) 
 
 ---
 
-## Avisos do culto
-
-### `AvisosSection` (`features/gravacoes/components/AvisosSection.tsx`)
-
-Secao de avisos na pagina de detalhe. Renderiza lista de avisos (`titulo` + `descricao`) em um Card com icone de megafone.
-
-Se `inicioAvisos` esta definido, exibe botao "Ouvir avisos" que toca o trecho de avisos no player global (usando `inicioSermao` = `inicioAvisos` e `fimSermao` = `fimAvisos` para restringir o seek).
-
-### `AvisosWidget` (`features/gravacoes/components/AvisosWidget.tsx`)
-
-Widget usado na dashboard/home. Mostra os avisos do ultimo domingo.
-
-**Query**: `gravacoes.queries.getLatestAvisos` — busca a gravacao do ultimo domingo com `iaStatus === "CONCLUIDO"` e `iaAvisos` preenchidos (independente do status de publicacao).
-
-Exibe:
-- Titulo "Avisos da semana" com icone megafone
-- Botao pill "Ouvir avisos" (se `audioUrl` e `inicioAvisos` disponiveis)
-- Link para a gravacao com data formatada
-- Lista de avisos (titulo + descricao)
-
----
-
 ## Frases (carrossel)
 
 ### `FrasesCarrossel` (`features/gravacoes/components/FrasesCarrossel.tsx`)
 
-Widget para a dashboard que exibe uma frase aleatoria extraida das gravacoes processadas pela IA.
+Widget para a dashboard que exibe uma frase aleatoria extraida das gravacoes ja processadas (campo legado `iaFrases`; nenhuma gravacao nova gera frases).
 
 **Query**: `gravacoes.queries.listFrases` — coleta `fraseChave` e `frasesRedesSociais` de todas as gravacoes publicadas e concluidas.
 
@@ -687,13 +526,13 @@ Series sao referenciadas pelo campo `serieId` nas gravacoes e exibidas como badg
 
 | Permissao              | Descricao                        |
 |------------------------|----------------------------------|
-| `gravacoes:update`     | Editar dados, publicar/despublicar, ajustar timestamps |
-| `gravacoes:process_ai` | Iniciar/reprocessar pipeline de IA |
+| `gravacoes:create`     | Criar gravacao (junto com `update`, porque criar ja publica) |
+| `gravacoes:update`     | Editar dados, publicar/despublicar, marcar o trecho; abrir a tela de edicao; ver resumo e descricao guardados |
 | `gravacoes:delete`     | Excluir gravacao                  |
 
-A pagina de admin verifica `gravacoes:update` ou `gravacoes:process_ai`. Botoes individuais sao protegidos com `PermissionGate`.
+`gravacoes:process_ai` deixou de existir. A string antiga que sobrou em `rolePermissions` ou em `membros.permissions` e residuo inofensivo: nao concede nada.
 
-A mutation `startProcessing` verifica permissao diretamente no backend (admin role, permissao explicita no membro, ou permissao do role).
+`/gravacoes/nova` e `/gravacoes/lote` exigem `gravacoes:create` **e** `gravacoes:update` (`AllPermissionsGate`) e o backend confere as duas. A pagina de edicao exige `gravacoes:update`; botoes individuais sao protegidos com `PermissionGate`.
 
 ---
 
@@ -706,21 +545,17 @@ A mutation `startProcessing` verifica permissao diretamente no backend (admin ro
 | `app/(ready)/gravacoes/page.tsx` | Listagem de gravacoes |
 | `app/(ready)/gravacoes/[id]/page.tsx` | Detalhe da gravacao |
 | `app/(ready)/gravacoes/[id]/admin/page.tsx` | Administracao da gravacao |
+| `app/(ready)/gravacoes/nova/page.tsx` | Nova gravacao (cadastro manual, publica direto) |
+| `app/(ready)/gravacoes/lote/page.tsx` | Upload em lote (cada arquivo publicado ao terminar) |
 
 ### Frontend — Componentes
 
 | Arquivo | Descricao |
 |---------|-----------|
-| `features/gravacoes/components/AvisosSection.tsx` | Secao de avisos no detalhe |
-| `features/gravacoes/components/AvisosWidget.tsx` | Widget de avisos na dashboard |
 | `features/gravacoes/components/BibleBookFilter.tsx` | Filtro heatmap por livro biblico |
 | `features/gravacoes/components/Comentarios.tsx` | Sistema de comentarios threaded |
 | `features/gravacoes/components/Reacoes.tsx` | Reacoes com emoji |
 | `features/gravacoes/components/SegmentEditor.tsx` | Editor de timestamps de trechos |
-| `features/gravacoes/components/IaProcessarButton.tsx` | Botao processar/reprocessar IA |
-| `features/gravacoes/components/IaStatusBadge.tsx` | Badge de status da IA |
-| `features/gravacoes/components/IaProgressPanel.tsx` | Painel de progresso com retry |
-| `features/gravacoes/components/IaResultadoDisplay.tsx` | Exibicao dos resultados da IA |
 | `features/gravacoes/components/FrasesCarrossel.tsx` | Frase aleatoria para dashboard |
 
 ### Frontend — Hooks
@@ -735,6 +570,7 @@ A mutation `startProcessing` verifica permissao diretamente no backend (admin ro
 |---------|-----------|
 | `features/gravacoes/lib/bible.ts` | Dados biblicos e funcao `extractBookName` |
 | `features/gravacoes/lib/constants.ts` | Opcoes de tipo e status |
+| `features/gravacoes/lib/rascunho.ts` | Titulo sugerido, titulo pelo nome do arquivo, validacao de data e data local |
 
 ### Frontend — Audio (shared)
 
@@ -750,12 +586,10 @@ A mutation `startProcessing` verifica permissao diretamente no backend (admin ro
 
 | Arquivo | Descricao |
 |---------|-----------|
-| `convex/gravacoes/queries.ts` | Queries: list, getById, getLatestAvisos, listFrases, listTags |
-| `convex/gravacoes/mutations.ts` | Mutations: create, update, publish, remove |
+| `convex/gravacoes/queries.ts` | Queries: list, getById, listFrases, listTags |
+| `convex/gravacoes/mutations.ts` | Mutations: create (ja publica; exige create e update), update, publish, remove |
 | `convex/gravacoes/comentarios.ts` | Comentarios + reacoes |
 | `convex/gravacoes/escutas.ts` | Tracking de escutas |
 | `convex/gravacoes/escutasHelpers.ts` | Funcoes puras de calculo de progresso |
-| `convex/gravacoes/ai.ts` | Mutations de IA: createFromAudio, createFromYouTube, startProcessing, updateIaStatus |
-| `convex/gravacoes/aiAction.ts` | Action de processamento: Deepgram + LLM |
-| `convex/gravacoes/youtubeAction.ts` | Action de download do YouTube |
+| `convex/gravacoes/publicUpload.ts` | Envio publico (`/subir-audio`), cria RASCUNHO |
 | `convex/gravacoes/series.ts` | CRUD de series |

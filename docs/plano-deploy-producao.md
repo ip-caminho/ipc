@@ -23,8 +23,6 @@ Sistema IPC feature-complete. Precisa ir para producao com Vercel + Convex Cloud
 2. Em Environment Variables do deployment de producao, adicionar:
    - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `BACKBLAZE_ENDPOINT`, `BACKBLAZE_BUCKET_NAME` (mesmos valores do dev)
    - `WUZAPI_URL`, `WUZAPI_TOKEN` (do novo user IPC)
-   - `DEEPGRAM_API_KEY` (opcional, so pra gravacoes)
-   - `ANTHROPIC_API_KEY` ou `GOOGLE_API_KEY` (opcional, so pra gravacoes)
 3. Anotar: `CONVEX_DEPLOY_KEY` e `NEXT_PUBLIC_CONVEX_URL`
 
 ### 3. Vercel

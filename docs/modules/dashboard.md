@@ -2,7 +2,7 @@
 
 ## Visao Geral
 
-O Dashboard e a pagina inicial do sistema, acessivel em `/` dentro do layout autenticado `(ready)`. Funciona como hub central que agrega informacoes relevantes de varios modulos do sistema: avisos do culto, aniversariantes, pedidos de oracao, educacional infantil e frases de sermoes.
+O Dashboard e a pagina inicial do sistema, acessivel em `/` dentro do layout autenticado `(ready)`. Funciona como hub central que agrega informacoes relevantes de varios modulos do sistema: aniversariantes, pedidos de oracao, educacional infantil e frases de sermoes.
 
 A pagina tambem contém o fluxo de **bootstrap** do sistema — quando nenhum membro esta vinculado ao usuario autenticado (primeiro acesso), exibe um formulario para criacao do primeiro administrador.
 
@@ -14,13 +14,12 @@ A pagina tambem contém o fluxo de **bootstrap** do sistema — quando nenhum me
 
 ### Componentes
 
-- `features/gravacoes/components/AvisosWidget.tsx` — Widget de avisos da semana extraidos por IA da gravacao do ultimo domingo
 - `features/gravacoes/components/FrasesCarrossel.tsx` — Card "Palavra do dia" com frase aleatoria dos sermoes processados pela IA
 - `features/educacional/components/EducacionalPaisWidget.tsx` — Widget para pais/maes com info das turmas dos filhos no educacional infantil
 
 ### Hooks e Providers
 
-- `shared/audio/useAudioPlayer.ts` — Hook que expoe o contexto do player global de audio (usado pelo AvisosWidget)
+- `shared/audio/useAudioPlayer.ts` — Hook que expoe o contexto do player global de audio
 - `shared/audio/AudioPlayerProvider.tsx` — Provider do player de audio global com controle de segmentos (inicio/fim), volume via GainNode, e heartbeat de escuta
 - `shared/audio/utils.ts` — Utilitarios: conversao de URL para CDN (`toCdnUrl`) e formatacao de tempo
 - `shared/providers/PermissionsProvider.tsx` — Provider de autenticacao e permissoes RBAC (`useAuth`)
@@ -31,8 +30,7 @@ A pagina tambem contém o fluxo de **bootstrap** do sistema — quando nenhum me
 
 | Query | Arquivo | Descricao |
 |-------|---------|-----------|
-| `gravacoes.queries.getLatestAvisos` | `convex/gravacoes/queries.ts` | Busca avisos da gravacao do ultimo domingo (IA processada). Retorna avisos, audioUrl, timestamps de inicio/fim dos avisos, data e gravacaoId. Independe do status da gravacao (RASCUNHO ou PUBLICADO). |
-| `gravacoes.queries.listFrases` | `convex/gravacoes/queries.ts` | Coleta `fraseChave` e `frasesRedesSociais` de todas as gravacoes PUBLICADAS com IA concluida. Retorna array com frase, pregador, titulo e gravacaoId. |
+| `gravacoes.queries.listFrases` | `convex/gravacoes/queries.ts` | Coleta frases ja guardadas (`iaFrases`) das gravacoes PUBLICADAS. Retorna array com frase, pregador, titulo e gravacaoId. |
 | `membros.queries.birthdaysThisMonth` | `convex/membros/queries.ts` | Lista membros ativos com aniversario no mes corrente. Filtra por `dataNascimento` (formato YYYY-MM-DD) e ordena por dia do mes. Retorna membro + entidade completa. |
 | `pastoreio.queries.listPedidosOracao` | `convex/pastoreio/queries.ts` | Lista pedidos de oracao. Com `pastoreio:read` ve todos; com `pedidos_oracao:read` ve apenas os proprios. Filtra por status "ATIVO" quando chamado pelo dashboard. |
 | `educacional.queries.dashboardPais` | `convex/educacional/queries.ts` | Retorna criancas vinculadas ao membro logado como responsavel, com turma e proxima escala (professores). Retorna `null` se o membro nao e pai/mae. |
@@ -62,31 +60,9 @@ Exibido quando o usuario esta autenticado mas nao possui membro vinculado (`role
 
 Apos a criacao, a pagina recarrega completamente para que o `PermissionsProvider` capture as novas permissoes.
 
-### 2. Widget de Avisos da Semana (AvisosWidget)
+### 2. Avisos do culto (removido)
 
-Card que exibe os avisos extraidos pela IA da gravacao do ultimo domingo.
-
-**Logica de busca:**
-- Calcula o ultimo domingo (UTC)
-- Procura gravacoes com `data === lastSunday`, `iaStatus === "CONCLUIDO"` e `iaAvisos.length > 0`
-- Independe do status da gravacao (aparece mesmo em RASCUNHO)
-
-**Exibicao:**
-- Titulo "Avisos da semana" com icone Megaphone
-- Lista de avisos com titulo (negrito) e descricao
-- Link para a gravacao com a data formatada (dd/MM/yyyy)
-- Botao "Ouvir avisos" (se existe audioUrl e timestamps de inicio)
-
-**Player de audio integrado:**
-- Usa o `useAudioPlayer` (player global persistente do `AudioPlayerProvider`)
-- Toca apenas o trecho dos avisos (usa `inicioAvisos`/`fimAvisos` como segmento)
-- Toggle play/pause: detecta se a track atual e a mesma comparando `gravacaoId`, `inicioSermao` e `fimSermao`
-- Botao muda entre "Ouvir avisos" (Play) e "Pausar" (Pause)
-
-**Estados:**
-- `data === undefined` → "Carregando..."
-- `data === null` → "Nenhum aviso recente"
-- Com dados → lista de avisos + botao de audio
+O card "Avisos" (secao "Hoje", `TodaySection`) e o contador de avisos nao lidos sairam da dashboard (#388). Os avisos extraidos pela IA e a tabela `avisosLeituras` ficam guardados no banco, sem tela. Aviso interno da igreja e o modulo `/avisos` (pauta interna).
 
 ### 3. Aniversariantes do Mes
 
@@ -169,7 +145,6 @@ Card que exibe uma frase aleatoria extraida dos sermoes processados pela IA.
 
 | Funcionalidade | Permissao necessaria | Comportamento sem permissao |
 |---|---|---|
-| Ver avisos da semana | Nenhuma (publico para autenticados) | Sempre visivel |
 | Ver aniversariantes | Nenhuma (publico para autenticados) | Sempre visivel |
 | Ver pedidos de oracao | `pedidos_oracao:read` | Secao nao renderiza |
 | Ver educacional infantil | Nenhuma (filtrado por vinculo de responsavel) | Widget nao renderiza se nao e pai/mae |
@@ -183,7 +158,6 @@ Card que exibe uma frase aleatoria extraida dos sermoes processados pela IA.
 ```
 Dashboard (/)
 ├── gravacoes
-│   ├── AvisosWidget → gravacoes.queries.getLatestAvisos
 │   ├── FrasesCarrossel → gravacoes.queries.listFrases
 │   └── AudioPlayerProvider → gravacoes.escutas.heartbeat
 ├── membros
@@ -200,7 +174,7 @@ Dashboard (/)
 ```
 
 **Tabelas do schema acessadas indiretamente:**
-- `gravacoes` (avisos, frases)
+- `gravacoes` (frases)
 - `membros` (aniversariantes, bootstrap, pedidos)
 - `entidades` (nomes, fotos, whatsapp, datas)
 - `pedidosOracao` (pedidos ativos)
@@ -214,7 +188,7 @@ Dashboard (/)
 - Saudacao com nome do usuario (`Bem-vindo, {name}!`) em `text-2xl font-bold`
 
 ### Grid responsivo
-- Avisos + Aniversariantes lado a lado em `grid gap-6 md:grid-cols-2`
+- Cards lado a lado em `grid gap-6 md:grid-cols-2` onde ha dois
 - Em mobile, empilhados verticalmente
 
 ### Cards (shadcn/ui)
@@ -228,7 +202,7 @@ Dashboard (/)
 
 ### Estados vazios
 - Texto descritivo em `text-sm text-muted-foreground`
-- Ex: "Nenhum aviso recente", "Nenhum aniversariante este mes", "Nenhum pedido ativo"
+- Ex: "Nenhum aniversariante este mes", "Nenhum pedido ativo"
 
 ### Renderizacao condicional
 - Secoes com permissao usam `can()` para controlar visibilidade
@@ -250,7 +224,7 @@ Dashboard (/)
 ## Notas Tecnicas
 
 ### Player de audio global
-O `AvisosWidget` nao cria seu proprio `<audio>`. Utiliza o `AudioPlayerProvider` que injeta um unico `<audio>` invisivel no DOM no nivel do provider. Isso permite que o audio continue tocando ao navegar entre paginas (player persistente). O provider:
+Os cards da dashboard nao criam seu proprio `<audio>`. Usam o `AudioPlayerProvider` que injeta um unico `<audio>` invisivel no DOM no nivel do provider. Isso permite que o audio continue tocando ao navegar entre paginas (player persistente). O provider:
 - Suporta **segmentos** (inicio/fim) para tocar apenas trechos do audio
 - Usa **GainNode** (Web Audio API) para volume ate 200% quando suportado (crossOrigin necessario)
 - Envia **heartbeat** a cada 15 segundos via mutation `gravacoes.escutas.heartbeat`, registrando progresso de escuta
@@ -264,9 +238,6 @@ useQuery(api.pastoreio.queries.listPedidosOracao,
 );
 ```
 Quando o usuario nao tem permissao, a query simplesmente nao e executada (economia de leituras no backend).
-
-### Calculo do ultimo domingo (getLatestAvisos)
-A query `getLatestAvisos` calcula o ultimo domingo em UTC. Se hoje e domingo, retorna hoje. Busca gravacoes com `data === lastSunday` — portanto depende de que a gravacao tenha sido cadastrada com a data correta do domingo.
 
 ### Frases e aleatoriedade
 A selecao da frase usa `Math.random()` dentro de `useMemo` com dependencia em `allFrases`. Na pratica, a frase muda:
