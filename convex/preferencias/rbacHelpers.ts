@@ -23,7 +23,7 @@ export const INITIAL_ROLE_PERMISSIONS: Record<string, string[]> = {
     // Pedidos de oração
     "pedidos_oracao:create", "pedidos_oracao:read",
     // Gravações
-    "gravacoes:read", "gravacoes:create", "gravacoes:update", "gravacoes:process_ai",
+    "gravacoes:read", "gravacoes:create", "gravacoes:update",
     // Escalas
     "escalas:read", "escalas:create", "escalas:update",
     // Ausencias
@@ -108,7 +108,7 @@ export const INITIAL_ROLE_PERMISSIONS: Record<string, string[]> = {
     "entidades:read", "entidades:create", "entidades:update", "entidades:delete",
     "diretorio:read",
     // Gravações
-    "gravacoes:read", "gravacoes:create", "gravacoes:update", "gravacoes:delete", "gravacoes:process_ai",
+    "gravacoes:read", "gravacoes:create", "gravacoes:update", "gravacoes:delete",
     // Escalas
     "escalas:read", "escalas:create", "escalas:update", "escalas:delete",
     // Ausencias
@@ -218,7 +218,7 @@ export const VOLUNTEER_PERMISSION_SETS: Record<string, { label: string; permissi
   voluntario_multimidia: {
     label: "Voluntario Multimidia",
     permissions: [
-      "gravacoes:create", "gravacoes:update", "gravacoes:process_ai",
+      "gravacoes:create", "gravacoes:update",
       "multimidia:read", "multimidia:create", "multimidia:update",
     ],
   },

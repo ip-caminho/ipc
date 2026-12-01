@@ -1,12 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
   INITIAL_ROLE_PERMISSIONS,
+  VOLUNTEER_PERMISSION_SETS,
   inheritsFromMembro,
   mergeMembroInheritance,
   resolvePermissions,
   hasPermission,
   togglePermission,
 } from "../rbacHelpers";
+import { ALL_PERMISSIONS } from "../rbac";
 
 describe("INITIAL_ROLE_PERMISSIONS", () => {
   it("admin tem wildcard *", () => {
@@ -19,7 +21,7 @@ describe("INITIAL_ROLE_PERMISSIONS", () => {
     expect(perms).toContain("membros:create");
     expect(perms).toContain("membros:update");
     expect(perms).not.toContain("membros:delete");
-    expect(perms).toContain("gravacoes:process_ai");
+    expect(perms).not.toContain("gravacoes:process_ai");
     expect(perms).toContain("audit:read");
   });
 
@@ -203,5 +205,28 @@ describe("herança do papel membro por todo papel", () => {
       "membros:self_service",
       "louvor:read",
     ]);
+  });
+});
+
+describe("permissao gravacoes:process_ai removida", () => {
+  it("nao existe em ALL_PERMISSIONS, nos papeis iniciais nem nos conjuntos de voluntario", () => {
+    expect(ALL_PERMISSIONS).not.toContain("gravacoes:process_ai");
+    for (const [papel, perms] of Object.entries(INITIAL_ROLE_PERMISSIONS)) {
+      expect(perms, `papel ${papel}`).not.toContain("gravacoes:process_ai");
+    }
+    for (const [chave, conjunto] of Object.entries(VOLUNTEER_PERMISSION_SETS)) {
+      expect(conjunto.permissions, `conjunto ${chave}`).not.toContain("gravacoes:process_ai");
+    }
+  });
+
+  it("papeis que criavam com IA seguem com create e update", () => {
+    for (const papel of ["pastor", "secretaria"]) {
+      expect(INITIAL_ROLE_PERMISSIONS[papel]).toEqual(
+        expect.arrayContaining(["gravacoes:create", "gravacoes:update"])
+      );
+    }
+    expect(VOLUNTEER_PERMISSION_SETS.voluntario_multimidia.permissions).toEqual(
+      expect.arrayContaining(["gravacoes:create", "gravacoes:update"])
+    );
   });
 });
