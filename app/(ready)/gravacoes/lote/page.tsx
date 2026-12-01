@@ -241,7 +241,7 @@ function LoteGravacaoForm() {
                   <DatePickerBR
                     value={f.data}
                     onChange={(iso) => updateFile(f.id, { data: iso })}
-                    disabled={f.status !== "pendente"}
+                    disabled={started || f.status !== "pendente"}
                     className="w-[130px] h-11 md:h-7 text-xs shrink-0"
                   />
 
@@ -249,7 +249,7 @@ function LoteGravacaoForm() {
                   <Select
                     value={f.tipo}
                     onValueChange={(v) => updateFile(f.id, { tipo: v as Tipo })}
-                    disabled={f.status !== "pendente"}
+                    disabled={started || f.status !== "pendente"}
                   >
                     <SelectTrigger className="w-[110px] h-11 md:h-7 text-xs shrink-0">
                       <SelectValue />
