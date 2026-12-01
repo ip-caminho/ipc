@@ -1,9 +1,7 @@
-// Navegação do site público (rotas sem auth)
-export const NAV_PUBLICO = [
-  { label: "Agenda", href: "/agenda" },
-  { label: "Visite", href: "/visite" },
-  { label: "Inscrições", href: "/inscricoes" },
-] as const;
+// Navegação do site público (rotas sem auth). Vazia enquanto o site está em
+// construção: /agenda, /visite e /inscricoes redirecionam para a nota da home
+// (ver next.config.ts).
+export const NAV_PUBLICO: ReadonlyArray<{ label: string; href: string }> = [];
 
 // Retorno de convex `preferencias.getIgrejaInfo`
 export type IgrejaInfo = {

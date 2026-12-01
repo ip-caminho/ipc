@@ -1,22 +1,7 @@
-import { Spectral, Source_Sans_3 } from "next/font/google";
 import { SiteHeader } from "@features/site-publico/components/SiteHeader";
 import { SiteFooter } from "@features/site-publico/components/SiteFooter";
+import { spectral, sourceSans } from "@features/site-publico/lib/fonts";
 import "../landing.css";
-
-const spectral = Spectral({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-spectral",
-  display: "swap",
-});
-
-const sourceSans = Source_Sans_3({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-source-sans",
-  display: "swap",
-});
 
 // Chrome público compartilhado (header/footer da identidade da landing).
 // landing.css é escopada em .site-v2 — só estiliza o chrome;

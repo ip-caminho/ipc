@@ -4,14 +4,8 @@ import { getInscricoesAtivas } from "@features/site-publico/lib/data";
 
 // Rotas públicas estáticas + slugs de inscrições ativas (dinâmicos).
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const estaticas = [
-    "",
-    "/agenda",
-    "/visite",
-    "/acervo",
-    "/inscricoes",
-    "/privacidade",
-  ].map((path) => ({
+  // /agenda, /visite e /inscricoes saem enquanto redirecionam para a nota da home.
+  const estaticas = ["", "/acervo", "/privacidade"].map((path) => ({
     url: `${SITE_URL}${path}`,
     changeFrequency: "weekly" as const,
     priority: path === "" ? 1 : 0.7,

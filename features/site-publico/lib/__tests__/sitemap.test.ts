@@ -7,10 +7,12 @@ vi.mock("@features/site-publico/lib/data", () => ({
 import sitemap from "@/app/sitemap";
 
 describe("sitemap", () => {
-  it("não lista /trajetoria (rota removida) e mantém as demais", async () => {
+  it("não lista as páginas que redirecionam para a nota e mantém as demais", async () => {
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls.some((u) => u.endsWith("/trajetoria"))).toBe(false);
-    for (const path of ["/agenda", "/visite", "/inscricoes", "/privacidade"]) {
+    for (const path of ["/trajetoria", "/quem-somos", "/agenda", "/visite", "/inscricoes"]) {
+      expect(urls.some((u) => u.endsWith(path))).toBe(false);
+    }
+    for (const path of ["/acervo", "/privacidade"]) {
       expect(urls.some((u) => u.endsWith(path))).toBe(true);
     }
     expect(urls.some((u) => u.endsWith("/inscricoes/retiro-2026"))).toBe(true);

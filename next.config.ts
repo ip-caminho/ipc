@@ -22,6 +22,14 @@ const nextConfig: NextConfig = {
       // Rota antiga da pagina de membros -> /membros (nome coerente com o menu).
       { source: "/secretario-executivo", destination: "/membros", permanent: true },
       { source: "/secretario-executivo/:path*", destination: "/membros/:path*", permanent: true },
+      // Site em construção: as páginas institucionais (e os links antigos de
+      // /quem-somos e /trajetoria) levam à nota de esclarecimento da home.
+      // Temporário (307) para não ficar em cache quando o site voltar.
+      { source: "/agenda", destination: "/", permanent: false },
+      { source: "/visite", destination: "/", permanent: false },
+      { source: "/inscricoes", destination: "/", permanent: false },
+      { source: "/quem-somos", destination: "/", permanent: false },
+      { source: "/trajetoria", destination: "/", permanent: false },
     ];
   },
   async headers() {
