@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useAction } from "convex/react";
+import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
@@ -24,40 +24,12 @@ import { livroFormSchema, type LivroFormValues } from "@features/biblioteca/lib/
 import { CATEGORIAS_PADRAO, CONDICOES } from "@features/biblioteca/lib/constants";
 import { ModuloGuard } from "@/shared/components/auth/ModuloGuard";
 import { BookSearch, type BookData } from "@features/biblioteca/components/BookSearch";
-import { FileUpload } from "@/shared/files/components/FileUpload";
-import { Camera, Loader2 } from "lucide-react";
 import { useState } from "react";
 
 export default function NovoLivroPage() {
   const router = useRouter();
   const createLivro = useMutation(api.biblioteca.mutations.create);
-  const extractBookData = useAction(api.biblioteca.ocrAction.extractBookData);
   const [step, setStep] = useState<"search" | "form">("search");
-  const [ocrLoading, setOcrLoading] = useState(false);
-
-  async function handleOcr(url: string | undefined) {
-    if (!url) return;
-    setOcrLoading(true);
-    try {
-      const data = await extractBookData({ imageUrl: url });
-      form.reset({
-        titulo: data.titulo || "",
-        autores: (data.autores || []).join(", "),
-        editora: data.editora || "",
-        isbn: data.isbn || "",
-        ano: data.ano || undefined,
-        descricao: "",
-        capaUrl: url,
-        categorias: [],
-        condicao: "BOM",
-      });
-      setStep("form");
-      toast.success("Dados extraídos da capa");
-    } catch (err: unknown) {
-      toast.error((err as Error).message || "Erro no OCR");
-    }
-    setOcrLoading(false);
-  }
 
   const form = useForm<LivroFormValues>({
     resolver: zodResolver(livroFormSchema),
@@ -140,25 +112,6 @@ export default function NovoLivroPage() {
                 Busque por ISBN ou título no Google Books — os dados serão preenchidos automaticamente.
               </p>
               <BookSearch onSelect={handleSelectBook} />
-
-              <div className="border-t mt-6 pt-4">
-                <p className="text-sm font-medium mb-2 flex items-center gap-2">
-                  <Camera className="h-4 w-4" /> Ou tire foto da capa
-                </p>
-                <FileUpload
-                  folder="biblioteca-capas"
-                  entityId="ocr"
-                  accept="image/*"
-                  maxSizeMB={10}
-                  onChange={handleOcr}
-                  label="Selecionar foto"
-                />
-                {ocrLoading && (
-                  <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
-                    <Loader2 className="h-3 w-3 animate-spin" /> Analisando imagem com IA...
-                  </p>
-                )}
-              </div>
             </CardContent>
           </Card>
         )}
