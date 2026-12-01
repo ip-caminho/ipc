@@ -9,7 +9,10 @@ import { DatePickerBR } from "@/shared/components/ui/date-picker-br";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { AllPermissionsGate } from "@shared/components/auth/PermissionGate";
 import { TIPO_GRAVACAO_OPTIONS } from "@features/gravacoes/lib/constants";
+import { dataISOValida, hojeLocalISO, tituloDoArquivo } from "@features/gravacoes/lib/rascunho";
 import { useFileUpload } from "@/shared/files/hooks/useFileUpload";
 import { useAudioCompressor } from "@/shared/files/hooks/useAudioCompressor";
 import {
@@ -19,6 +22,8 @@ import { cn } from "@shared/lib/utils/cn";
 import Link from "next/link";
 import { DetailHeader } from "@shared/components/layout/DetailHeader";
 
+type Tipo = (typeof TIPO_GRAVACAO_OPTIONS)[number]["value"];
+
 type FileStatus = "pendente" | "comprimindo" | "enviando" | "criando" | "concluido" | "erro";
 
 interface BatchFile {
@@ -27,32 +32,36 @@ interface BatchFile {
   name: string;
   size: number;
   data: string;
-  tipo: string;
+  tipo: Tipo;
   status: FileStatus;
   progress: number;
   error?: string;
   gravacaoId?: string;
 }
 
-/** Extrai data YYYY-MM-DD do inicio do nome (formato "YYYY MM DD" ou "YYYY-MM-DD" ou "YYYYMMDD") */
+/**
+ * Extrai data YYYY-MM-DD do inicio do nome (formato "YYYY MM DD" ou "YYYY-MM-DD" ou "YYYYMMDD").
+ * So vale data que existe no calendario; senao usa hoje (relogio local).
+ */
 function extractDateFromName(name: string): string {
   // "2025 03 30 titulo.mp3" → "2025-03-30"
   const spaced = name.match(/^(\d{4})\s+(\d{2})\s+(\d{2})/);
-  if (spaced) return `${spaced[1]}-${spaced[2]}-${spaced[3]}`;
-
   // "2025-03-30 titulo.mp3"
   const dashed = name.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (dashed) return `${dashed[1]}-${dashed[2]}-${dashed[3]}`;
-
   // "20250330 titulo.mp3"
   const compact = name.match(/^(\d{4})(\d{2})(\d{2})/);
-  if (compact) return `${compact[1]}-${compact[2]}-${compact[3]}`;
 
-  return new Date().toISOString().split("T")[0];
+  const m = spaced ?? dashed ?? compact;
+  if (m) {
+    const iso = `${m[1]}-${m[2]}-${m[3]}`;
+    if (dataISOValida(iso)) return iso;
+  }
+
+  return hojeLocalISO();
 }
 
-export default function LoteGravacaoPage() {
-  const createFromAudio = useMutation(api.gravacoes.ai.createFromAudio);
+function LoteGravacaoForm() {
+  const createGravacao = useMutation(api.gravacoes.mutations.create);
   const { upload } = useFileUpload();
   const { compress } = useAudioCompressor();
 
@@ -106,14 +115,13 @@ export default function LoteGravacaoPage() {
         updateFile(bf.id, { status: "enviando", progress: 50 });
         const url = await upload(fileToUpload, "gravacoes-audio", "batch");
 
-        // Criar gravacao com tipo e data individuais
+        // Criar gravacao ja publicada, com tipo e data individuais e o nome do arquivo como titulo
         updateFile(bf.id, { status: "criando", progress: 80 });
-        // Ler estado mais recente
-        const current = files.find((f) => f.id === bf.id);
-        const id = await createFromAudio({
+        const id = await createGravacao({
+          titulo: tituloDoArquivo(bf.name, bf.tipo, bf.data),
+          tipo: bf.tipo,
+          data: bf.data,
           audioUrl: url,
-          tipo: (current?.tipo || bf.tipo) as any,
-          data: current?.data || bf.data,
         });
 
         updateFile(bf.id, { status: "concluido", progress: 100, gravacaoId: id });
@@ -124,7 +132,7 @@ export default function LoteGravacaoPage() {
     }
 
     toast.success("Lote finalizado");
-  }, [files, compress, upload, createFromAudio, updateFile]);
+  }, [files, compress, upload, createGravacao, updateFile]);
 
   const pendingCount = files.filter((f) => f.status === "pendente").length;
   const completedCount = files.filter((f) => f.status === "concluido").length;
@@ -158,7 +166,7 @@ export default function LoteGravacaoPage() {
             <span className="hidden md:inline">Arraste áudios aqui ou clique para selecionar</span>
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            MP3, M4A, WAV — a data é extraída do nome (ex: 2025 03 30 sermao.mp3)
+            MP3, M4A, WAV — a data é extraída do nome (ex: 2025 03 30 sermao.mp3). Cada arquivo é publicado ao terminar o envio.
           </p>
           <input
             ref={inputRef}
@@ -193,39 +201,40 @@ export default function LoteGravacaoPage() {
             {/* Linhas */}
             <div className="border rounded-md divide-y">
               {files.map((f) => (
-                <div key={f.id} className="flex items-center gap-2 p-2">
-                  {/* Status */}
-                  <div className="shrink-0 w-6">
-                    {f.status === "concluido" ? (
-                      <Check className="h-4 w-4 text-green-600" />
-                    ) : f.status === "erro" ? (
-                      <X className="h-4 w-4 text-red-600" />
-                    ) : f.status === "pendente" ? (
-                      <FileAudio className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    )}
-                  </div>
+                <div key={f.id} className="flex flex-wrap items-center gap-2 p-2">
+                  {/* Status + nome (linha inteira no celular) */}
+                  <div className="flex w-full min-w-0 items-center gap-2 md:w-auto md:flex-1">
+                    <div className="shrink-0 w-6">
+                      {f.status === "concluido" ? (
+                        <Check className="h-4 w-4 text-green-600" />
+                      ) : f.status === "erro" ? (
+                        <X className="h-4 w-4 text-red-600" />
+                      ) : f.status === "pendente" ? (
+                        <FileAudio className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                      )}
+                    </div>
 
-                  {/* Nome */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs truncate" title={f.name}>{f.name}</p>
-                    {f.status !== "pendente" && f.status !== "concluido" && f.status !== "erro" && (
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
-                          <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${f.progress}%` }} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs truncate" title={f.name}>{f.name}</p>
+                      {f.status !== "pendente" && f.status !== "concluido" && f.status !== "erro" && (
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
+                            <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${f.progress}%` }} />
+                          </div>
+                          <span className="text-xs text-muted-foreground">
+                            {f.status === "comprimindo" ? "Comprimindo" : f.status === "enviando" ? "Enviando" : "Publicando"}
+                          </span>
                         </div>
-                        <span className="text-[10px] text-muted-foreground">
-                          {f.status === "comprimindo" ? "Comprimindo" : f.status === "enviando" ? "Enviando" : "Criando"}
-                        </span>
-                      </div>
-                    )}
-                    {f.status === "erro" && (
-                      <p className="text-[10px] text-red-600 mt-0.5">{f.error}</p>
-                    )}
-                    {f.status === "concluido" && (
-                      <p className="text-[10px] text-muted-foreground mt-0.5">IA processando em segundo plano</p>
-                    )}
+                      )}
+                      {f.status === "erro" && (
+                        <p className="text-xs text-red-600 mt-0.5">{f.error}</p>
+                      )}
+                      {f.status === "concluido" && (
+                        <p className="text-xs text-muted-foreground mt-0.5">Publicada — confira título e trecho</p>
+                      )}
+                    </div>
                   </div>
 
                   {/* Data */}
@@ -233,16 +242,16 @@ export default function LoteGravacaoPage() {
                     value={f.data}
                     onChange={(iso) => updateFile(f.id, { data: iso })}
                     disabled={f.status !== "pendente"}
-                    className="w-[130px] h-7 text-xs shrink-0"
+                    className="w-[130px] h-11 md:h-7 text-xs shrink-0"
                   />
 
                   {/* Tipo */}
                   <Select
                     value={f.tipo}
-                    onValueChange={(v) => updateFile(f.id, { tipo: v })}
+                    onValueChange={(v) => updateFile(f.id, { tipo: v as Tipo })}
                     disabled={f.status !== "pendente"}
                   >
-                    <SelectTrigger className="w-[110px] h-7 text-xs shrink-0">
+                    <SelectTrigger className="w-[110px] h-11 md:h-7 text-xs shrink-0">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -257,14 +266,15 @@ export default function LoteGravacaoPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 md:h-7 w-7 md:w-7 shrink-0"
+                      className="h-11 w-11 md:h-7 md:w-7 shrink-0"
                       onClick={() => removeFile(f.id)}
+                      aria-label="Remover arquivo"
                     >
                       <X className="h-3 w-3" />
                     </Button>
                   )}
                   {f.gravacaoId && (
-                    <Button variant="ghost" size="sm" className="text-[10px] h-7 md:h-7 shrink-0" asChild>
+                    <Button variant="ghost" size="sm" className="text-xs h-11 md:h-7 shrink-0" asChild>
                       <Link href={`/gravacoes/${f.gravacaoId}/admin`}>Ver</Link>
                     </Button>
                   )}
@@ -274,9 +284,9 @@ export default function LoteGravacaoPage() {
 
             {/* Botões */}
             {!started && pendingCount > 0 && (
-              <Button onClick={processAll} className="w-full">
+              <Button onClick={processAll} className="w-full h-11 md:h-9">
                 <Play className="h-4 w-4 mr-1" />
-                Processar {pendingCount} arquivo(s)
+                Enviar e publicar {pendingCount} arquivo(s)
               </Button>
             )}
 
@@ -299,5 +309,21 @@ export default function LoteGravacaoPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function LoteGravacaoPage() {
+  return (
+    <AllPermissionsGate
+      permissions={["gravacoes:create", "gravacoes:update"]}
+      skeleton={<Skeleton className="h-96 w-full max-w-3xl mx-auto" />}
+      fallback={
+        <p className="text-muted-foreground">
+          Sem permissão para cadastrar gravações. É preciso poder criar e editar gravações.
+        </p>
+      }
+    >
+      <LoteGravacaoForm />
+    </AllPermissionsGate>
   );
 }
