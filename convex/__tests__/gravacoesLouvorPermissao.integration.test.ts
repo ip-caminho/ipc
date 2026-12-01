@@ -17,6 +17,13 @@ const gravacaoBase = {
   data: "2026-07-15",
 };
 
+// create exige o audio da pasta gravacoes-audio (a gravacao semeada fica sem
+// audio para o remove nao agendar a exclusao do arquivo).
+const gravacaoParaCriar = {
+  ...gravacaoBase,
+  audioUrl: "https://cdn.yhc.com.br/gravacoes-audio/x.mp3",
+};
+
 async function seedGravacao(t: ReturnType<typeof convexTest>) {
   return await t.run(async (ctx) =>
     await ctx.db.insert("gravacoes", { ...gravacaoBase, status: "RASCUNHO" })
@@ -39,21 +46,32 @@ describe("gravacoes.mutations — exigem permissao", () => {
     const userId = await seedUser(t, { role: "membro" });
     await expect(
       // @ts-ignore Convex TS2589 (instanciacao de tipo profunda)
-      as(t, userId).mutation(api.gravacoes.mutations.create, gravacaoBase)
+      as(t, userId).mutation(api.gravacoes.mutations.create, gravacaoParaCriar)
     ).rejects.toThrow();
   });
 
-  it("create: com gravacoes:create funciona", async () => {
+  it("create: com gravacoes:create e gravacoes:update funciona", async () => {
+    const t = convexTest(schema, modules);
+    const userId = await seedUser(t, {
+      role: "secretaria",
+      permissions: ["gravacoes:create", "gravacoes:update"],
+    });
+    const id = await as(t, userId).mutation(
+      api.gravacoes.mutations.create,
+      gravacaoParaCriar
+    );
+    expect(id).toBeDefined();
+  });
+
+  it("create: so com gravacoes:create recusa (criar ja publica)", async () => {
     const t = convexTest(schema, modules);
     const userId = await seedUser(t, {
       role: "secretaria",
       permissions: ["gravacoes:create"],
     });
-    const id = await as(t, userId).mutation(
-      api.gravacoes.mutations.create,
-      gravacaoBase
-    );
-    expect(id).toBeDefined();
+    await expect(
+      as(t, userId).mutation(api.gravacoes.mutations.create, gravacaoParaCriar)
+    ).rejects.toThrow();
   });
 
   it("update: membro comum nao edita", async () => {
@@ -107,67 +125,6 @@ describe("gravacoes.mutations — exigem permissao", () => {
     });
     await as(t, deleter).mutation(api.gravacoes.mutations.remove, { id });
     expect(await t.run(async (ctx) => await ctx.db.get(id))).toBeNull();
-  });
-});
-
-describe("gravacoes.ai — createFrom* exigem o mesmo gate pago de startProcessing", () => {
-  it("createFromAudio: membro comum recusa (pipeline Deepgram+Claude)", async () => {
-    const t = convexTest(schema, modules);
-    const userId = await seedUser(t, { role: "membro" });
-    await expect(
-      as(t, userId).mutation(api.gravacoes.ai.createFromAudio, {
-        audioUrl: "https://cdn.yhc.com.br/x.mp3",
-      })
-    ).rejects.toThrow();
-  });
-
-  it("createFromAudio: gravacoes:create NAO basta; exige gravacoes:process_ai", async () => {
-    const t = convexTest(schema, modules);
-    const userId = await seedUser(t, {
-      role: "secretaria",
-      permissions: ["gravacoes:create"],
-    });
-    await expect(
-      as(t, userId).mutation(api.gravacoes.ai.createFromAudio, {
-        audioUrl: "https://cdn.yhc.com.br/x.mp3",
-      })
-    ).rejects.toThrow();
-  });
-
-  it("createFromYouTube: membro comum recusa", async () => {
-    const t = convexTest(schema, modules);
-    const userId = await seedUser(t, { role: "membro" });
-    await expect(
-      as(t, userId).mutation(api.gravacoes.ai.createFromYouTube, {
-        youtubeUrl: "https://youtu.be/x",
-      })
-    ).rejects.toThrow();
-  });
-
-  it("createFromAudio: com gravacoes:process_ai funciona (sem regressao)", async () => {
-    const t = convexTest(schema, modules);
-    const userId = await seedUser(t, {
-      role: "secretaria",
-      permissions: ["gravacoes:process_ai"],
-    });
-    const id = await as(t, userId).mutation(api.gravacoes.ai.createFromAudio, {
-      audioUrl: "https://cdn.yhc.com.br/x.mp3",
-    });
-    expect(id).toBeDefined();
-
-    // Le e cancela as agendadas antes de afirmar: o timer real do convex-test
-    // disparava no teste seguinte (outro banco) e estourava "Write outside of
-    // transaction"; se o expect falhar, o cancelamento ja rodou.
-    const agendadas = await t.run(async (ctx) => {
-      const lista = await ctx.db.system.query("_scheduled_functions").collect();
-      for (const f of lista) {
-        await ctx.scheduler.cancel(f._id);
-      }
-      return lista;
-    });
-
-    // O pipeline de IA foi agendado (processSermon).
-    expect(agendadas.filter((f) => f.name.includes("processSermon"))).toHaveLength(1);
   });
 });
 

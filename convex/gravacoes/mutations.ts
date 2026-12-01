@@ -5,6 +5,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { createFieldAuditLogs, createActionAuditLog } from "../_shared/auditHelpers";
 import { requirePermission } from "../_shared/requirePermission";
 import { apagarArquivosSumidos } from "../files/orfaos";
+import { getPublicUrl } from "../files/urls";
 
 export const create = mutation({
   args: {
@@ -21,18 +22,30 @@ export const create = mutation({
     descricao: v.optional(v.string()),
     resumo: v.optional(v.string()),
     textoBase: v.optional(v.string()),
-    audioUrl: v.optional(v.string()),
+    audioUrl: v.string(),
     serieId: v.optional(v.id("serieGravacoes")),
     materiaisComplementares: v.optional(v.array(v.string())),
     tags: v.optional(v.array(v.string())),
-    status: v.optional(v.union(v.literal("RASCUNHO"), v.literal("PUBLICADO"))),
   },
   handler: async (ctx, args) => {
+    // Cadastro manual ja publica: criar exige tambem o poder de publicar
+    // (gravacoes:update, o mesmo de `publish`).
     await requirePermission(ctx, "gravacoes:create");
+    await requirePermission(ctx, "gravacoes:update");
+
+    // So aceita o endereco gerado pelo nosso upload na pasta de audio — evita
+    // injecao de URL (mesma regra do /subir-audio).
+    if (!args.audioUrl.startsWith(getPublicUrl("gravacoes-audio/"))) {
+      throw new Error("Audio invalido");
+    }
+    if (!args.titulo.trim()) {
+      throw new Error("Titulo obrigatorio");
+    }
 
     const id = await ctx.db.insert("gravacoes", {
       ...args,
-      status: args.status || "RASCUNHO",
+      titulo: args.titulo.trim(),
+      status: "PUBLICADO",
     });
 
     await createActionAuditLog(ctx, "CREATE", "gravacoes", id);
@@ -133,35 +146,5 @@ export const remove = mutation({
 
     await createActionAuditLog(ctx, "DELETE", "gravacoes", id);
     await ctx.db.delete(id);
-  },
-});
-
-// Curadoria dos avisos do culto (painel /admin/site-publico/avisos). Corrige o
-// que o painel dos membros mostra; os avisos nao vao mais ao site publico.
-// Escopada SO ao campo iaAvisos — nao expoe os demais campos da gravacao a quem
-// tem site_publico:manage. A tela recarrega e reenvia todos os campos de cada
-// aviso (inclusive contato/dataEvento) para nao apaga-los. Exige site_publico:manage.
-export const corrigirAvisosCulto = mutation({
-  args: {
-    gravacaoId: v.id("gravacoes"),
-    avisos: v.array(
-      v.object({
-        titulo: v.string(),
-        descricao: v.string(),
-        quando: v.optional(v.union(v.string(), v.null())),
-        onde: v.optional(v.union(v.string(), v.null())),
-        dataEvento: v.optional(v.union(v.string(), v.null())),
-        contatoNome: v.optional(v.union(v.string(), v.null())),
-        contatoWhatsapp: v.optional(v.union(v.string(), v.null())),
-      }),
-    ),
-  },
-  handler: async (ctx, { gravacaoId, avisos }) => {
-    await requirePermission(ctx, "site_publico:manage");
-    const old = await ctx.db.get(gravacaoId);
-    if (!old) throw new Error("Gravacao nao encontrada");
-    await ctx.db.patch(gravacaoId, { iaAvisos: avisos });
-    const novo = await ctx.db.get(gravacaoId);
-    await createFieldAuditLogs(ctx, old, novo, "gravacoes", gravacaoId);
   },
 });
