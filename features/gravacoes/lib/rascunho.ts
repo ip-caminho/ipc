@@ -30,13 +30,13 @@ export function dataISOValida(s: string): boolean {
 }
 
 /** Data de hoje no relogio local ("YYYY-MM-DD"), sem passar por UTC. */
-export function hojeLocalISO(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+export function hojeLocalISO(agora: Date = new Date()): string {
+  return `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}`;
 }
 
 /** Titulo sugerido: "<rotulo do tipo> — dd/MM/yyyy". Recebe a data ja escolhida. */
 export function tituloProvisorio(tipo: string, dataISO: string): string {
+  if (!dataISOValida(dataISO)) return rotuloDoTipo(tipo);
   const [ano, mes, dia] = dataISO.split("-");
   return `${rotuloDoTipo(tipo)} — ${dia}/${mes}/${ano}`;
 }

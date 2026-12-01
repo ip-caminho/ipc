@@ -7,71 +7,88 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Label } from "@/shared/components/ui/label";
+import { Input } from "@/shared/components/ui/input";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { DatePickerBR } from "@/shared/components/ui/date-picker-br";
 import { Button } from "@/shared/components/ui/button";
 import { FileUpload } from "@/shared/files/components/FileUpload";
+import { AllPermissionsGate } from "@shared/components/auth/PermissionGate";
 import { TIPO_GRAVACAO_OPTIONS } from "@features/gravacoes/lib/constants";
+import { hojeLocalISO, tituloProvisorio } from "@features/gravacoes/lib/rascunho";
 import {
   Mic, BookOpen, Presentation, FileAudio,
-  ArrowRight, ArrowLeft, Check, Sparkles, Upload, Layers,
+  ArrowRight, ArrowLeft, Loader2, Layers,
 } from "lucide-react";
 import Link from "next/link";
 
-const TIPO_ICONS: Record<string, typeof Mic> = {
+type Tipo = (typeof TIPO_GRAVACAO_OPTIONS)[number]["value"];
+
+const TIPO_ICONS: Record<Tipo, typeof Mic> = {
   SERMAO: Mic,
   ESTUDO_BIBLICO: BookOpen,
   PALESTRA: Presentation,
   OUTRO: FileAudio,
 };
 
-const TIPO_DESCRIPTIONS: Record<string, string> = {
-  SERMAO: "Gravação completa do culto. A IA vai identificar o sermão e os avisos automaticamente.",
-  ESTUDO_BIBLICO: "Estudo bíblico gravado. A IA vai gerar pontos-chave e conteúdo para redes sociais.",
-  PALESTRA: "Palestra ou conferência. A IA vai gerar conteúdo para redes sociais.",
-  OUTRO: "Outro tipo de gravação (assembleia, reunião, etc). A IA vai gerar conteúdo básico.",
+const TIPO_DESCRIPTIONS: Record<Tipo, string> = {
+  SERMAO: "Gravação completa do culto. Depois do envio você marca o trecho do sermão.",
+  ESTUDO_BIBLICO: "Estudo bíblico gravado.",
+  PALESTRA: "Palestra ou conferência.",
+  OUTRO: "Outro tipo de gravação (assembleia, reunião, etc).",
 };
 
 function getLastSunday(): string {
   const now = new Date();
-  const day = now.getDay();
-  const diff = day === 0 ? 0 : day;
-  const sunday = new Date(now);
-  sunday.setDate(now.getDate() - diff);
-  return sunday.toISOString().split("T")[0];
+  return hojeLocalISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()));
 }
 
-type Step = "tipo" | "data" | "upload" | "done";
+type Step = "tipo" | "data" | "upload";
 
-export default function NovaGravacaoPage() {
-  const createFromAudio = useMutation(api.gravacoes.ai.createFromAudio);
+function NovaGravacaoForm() {
+  const createGravacao = useMutation(api.gravacoes.mutations.create);
   const router = useRouter();
 
   const [step, setStep] = useState<Step>("tipo");
-  const [tipo, setTipo] = useState<string>("");
+  const [tipo, setTipo] = useState<Tipo | "">("");
   const [data, setData] = useState(getLastSunday());
+  // Titulo sugerido acompanha tipo e data ate a pessoa editar o campo.
+  const [tituloDigitado, setTituloDigitado] = useState<string | null>(null);
+  const [pregadorNome, setPregadorNome] = useState("");
+  const [textoBase, setTextoBase] = useState("");
   const [creating, setCreating] = useState(false);
-  const [gravacaoId, setGravacaoId] = useState<string | null>(null);
+  // Endereco do audio ja enviado quando a criacao falhou: a nova tentativa nao reenvia.
+  const [audioPendente, setAudioPendente] = useState<string | null>(null);
 
-  const handleAudioUploaded = async (url: string | undefined) => {
-    if (!url) return;
+  const titulo = tituloDigitado ?? (tipo ? tituloProvisorio(tipo, data) : "");
 
+  const criarGravacao = async (audioUrl: string) => {
+    if (!tipo) return;
     setCreating(true);
     try {
-      const id = await createFromAudio({
-        audioUrl: url,
-        tipo: tipo as any,
+      const id = await createGravacao({
+        titulo: titulo.trim(),
+        tipo,
         data,
+        pregadorNome: pregadorNome.trim() || undefined,
+        textoBase: textoBase.trim() || undefined,
+        audioUrl,
       });
-      setGravacaoId(id);
-      setStep("done");
-      toast.success("Áudio enviado com sucesso");
+      toast.success("Gravação publicada");
+      // Mantem "creating" ligado ate a tela trocar, para nao enviar duas vezes.
+      router.replace(`/gravacoes/${id}/admin`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erro ao criar gravação");
+      setAudioPendente(audioUrl);
       setCreating(false);
+      toast.error(error instanceof Error ? error.message : "Erro ao criar gravação");
     }
   };
 
-  const stepNumber = step === "tipo" ? 1 : step === "data" ? 2 : step === "upload" ? 3 : 4;
+  const handleAudioUploaded = (url: string | undefined) => {
+    if (!url) return;
+    void criarGravacao(url);
+  };
+
+  const stepNumber = step === "tipo" ? 1 : step === "data" ? 2 : 3;
 
   return (
     <div className="max-w-lg mx-auto space-y-4">
@@ -104,10 +121,10 @@ export default function NovaGravacaoPage() {
           <CardContent className="pt-6 space-y-4">
             <div>
               <h2 className="text-lg font-semibold">Qual o tipo da gravação?</h2>
-              <p className="text-sm text-muted-foreground">Isso define como a IA vai processar o conteúdo.</p>
+              <p className="text-sm text-muted-foreground">Escolha o que melhor descreve o áudio.</p>
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
               {TIPO_GRAVACAO_OPTIONS.map((opt) => {
                 const Icon = TIPO_ICONS[opt.value] || FileAudio;
                 const isSelected = tipo === opt.value;
@@ -134,7 +151,7 @@ export default function NovaGravacaoPage() {
             </div>
 
             <Button
-              className="w-full"
+              className="w-full h-11 md:h-9"
               disabled={!tipo}
               onClick={() => setStep("data")}
             >
@@ -145,13 +162,15 @@ export default function NovaGravacaoPage() {
         </Card>
       )}
 
-      {/* Step 2: Data */}
+      {/* Step 2: Data e dados da gravação */}
       {step === "data" && (
         <Card>
           <CardContent className="pt-6 space-y-4">
             <div>
-              <h2 className="text-lg font-semibold">Quando foi gravado?</h2>
-              <p className="text-sm text-muted-foreground">Data do culto, estudo ou evento.</p>
+              <h2 className="text-lg font-semibold">Dados da gravação</h2>
+              <p className="text-sm text-muted-foreground">
+                A gravação é publicada assim que o áudio terminar de enviar. Dá para editar tudo depois.
+              </p>
             </div>
 
             <div className="space-y-1">
@@ -164,12 +183,50 @@ export default function NovaGravacaoPage() {
               />
             </div>
 
+            <div className="space-y-1">
+              <Label htmlFor="titulo">Título</Label>
+              <Input
+                id="titulo"
+                value={titulo}
+                onChange={(e) => setTituloDigitado(e.target.value)}
+                autoComplete="off"
+                className="text-base md:text-sm"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="pregador">Pregador (opcional)</Label>
+              <Input
+                id="pregador"
+                value={pregadorNome}
+                onChange={(e) => setPregadorNome(e.target.value)}
+                autoComplete="off"
+                className="text-base md:text-sm"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="textoBase">Texto base / Passagem (opcional)</Label>
+              <Input
+                id="textoBase"
+                value={textoBase}
+                onChange={(e) => setTextoBase(e.target.value)}
+                placeholder="Ex: Romanos 8:28-30"
+                autoComplete="off"
+                className="text-base md:text-sm"
+              />
+            </div>
+
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setStep("tipo")} className="flex-1">
+              <Button variant="outline" onClick={() => setStep("tipo")} className="flex-1 h-11 md:h-9">
                 <ArrowLeft className="h-4 w-4 mr-1" />
                 Voltar
               </Button>
-              <Button onClick={() => setStep("upload")} disabled={!data} className="flex-1 h-11 md:h-9">
+              <Button
+                onClick={() => setStep("upload")}
+                disabled={!data || !titulo.trim()}
+                className="flex-1 h-11 md:h-9"
+              >
                 Continuar
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
@@ -185,28 +242,44 @@ export default function NovaGravacaoPage() {
             <div>
               <h2 className="text-lg font-semibold">Envie o áudio</h2>
               <p className="text-sm text-muted-foreground">
-                MP3, M4A ou WAV. O áudio será comprimido automaticamente antes do envio.
+                MP3, M4A ou WAV. O áudio será comprimido automaticamente antes do envio. Ao terminar o envio, a gravação é publicada.
               </p>
             </div>
 
-            <FileUpload
-              folder="gravacoes-audio"
-              entityId="new"
-              accept="audio/*"
-              maxSizeMB={200}
-              onChange={handleAudioUploaded}
-              label="Arraste ou clique para enviar"
-            />
+            {audioPendente ? (
+              <div className="space-y-3 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+                <p className="text-sm">
+                  O áudio já foi enviado, mas a gravação não foi criada. Tente de novo; o áudio não precisa ser reenviado.
+                </p>
+                <Button
+                  className="w-full h-11 md:h-9"
+                  disabled={creating}
+                  onClick={() => void criarGravacao(audioPendente)}
+                >
+                  {creating ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}
+                  Tentar de novo
+                </Button>
+              </div>
+            ) : (
+              <FileUpload
+                folder="gravacoes-audio"
+                entityId="new"
+                accept="audio/*"
+                maxSizeMB={200}
+                onChange={handleAudioUploaded}
+                label="Arraste ou clique para enviar"
+              />
+            )}
 
-            {creating && (
+            {creating && !audioPendente && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
-                <Sparkles className="h-4 w-4 animate-pulse" />
-                Criando gravação e iniciando processamento...
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Publicando gravação...
               </div>
             )}
 
             {!creating && (
-              <Button variant="outline" onClick={() => setStep("data")} className="w-full">
+              <Button variant="outline" onClick={() => setStep("data")} className="w-full h-11 md:h-9">
                 <ArrowLeft className="h-4 w-4 mr-1" />
                 Voltar
               </Button>
@@ -214,52 +287,22 @@ export default function NovaGravacaoPage() {
           </CardContent>
         </Card>
       )}
-
-      {/* Step 4: Done */}
-      {step === "done" && (
-        <Card>
-          <CardContent className="pt-6 space-y-4">
-            <div className="flex flex-col items-center text-center gap-3 py-4">
-              <div className="h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                <Check className="h-6 w-6 text-green-600 dark:text-green-400" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold">Áudio enviado com sucesso</h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  O processamento com IA está acontecendo em segundo plano. Você pode fechar esta página — será notificado quando terminar.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => router.push("/admin/gravacoes")} className="flex-1">
-                Ver gravações
-              </Button>
-              {gravacaoId && (
-                <Button onClick={() => router.push(`/gravacoes/${gravacaoId}/admin`)} className="flex-1">
-                  Gerenciar
-                  <ArrowRight className="h-4 w-4 ml-1" />
-                </Button>
-              )}
-            </div>
-
-            <Button
-              variant="ghost"
-              className="w-full text-muted-foreground"
-              onClick={() => {
-                setStep("tipo");
-                setTipo("");
-                setData(getLastSunday());
-                setCreating(false);
-                setGravacaoId(null);
-              }}
-            >
-              <Upload className="h-4 w-4 mr-1" />
-              Enviar outro áudio
-            </Button>
-          </CardContent>
-        </Card>
-      )}
     </div>
+  );
+}
+
+export default function NovaGravacaoPage() {
+  return (
+    <AllPermissionsGate
+      permissions={["gravacoes:create", "gravacoes:update"]}
+      skeleton={<Skeleton className="h-96 w-full max-w-lg mx-auto" />}
+      fallback={
+        <p className="text-muted-foreground">
+          Sem permissão para cadastrar gravações. É preciso poder criar e editar gravações.
+        </p>
+      }
+    >
+      <NovaGravacaoForm />
+    </AllPermissionsGate>
   );
 }

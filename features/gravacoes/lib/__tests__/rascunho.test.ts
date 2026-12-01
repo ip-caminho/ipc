@@ -15,6 +15,11 @@ describe("tituloProvisorio", () => {
     expect(tituloProvisorio("PALESTRA", "2026-03-01")).toBe("Palestra — 01/03/2026");
     expect(tituloProvisorio("OUTRO", "2026-03-01")).toBe("Outro — 01/03/2026");
   });
+
+  it("sem data valida, fica so o rotulo do tipo", () => {
+    expect(tituloProvisorio("SERMAO", "")).toBe("Sermão");
+    expect(tituloProvisorio("PALESTRA", "2026-13-01")).toBe("Palestra");
+  });
 });
 
 describe("tituloDoArquivo", () => {
@@ -88,5 +93,9 @@ describe("hojeLocalISO", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-30T01:00:00Z"));
     expect(hojeLocalISO()).toBe("2026-11-29");
+  });
+
+  it("aceita a data informada", () => {
+    expect(hojeLocalISO(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
   });
 });
