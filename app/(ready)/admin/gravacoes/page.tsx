@@ -14,7 +14,6 @@ import { PageHeader } from "@shared/components/layout/PageHeader";
 import { MobileFab } from "@shared/components/layout/MobileFab";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { AdminGate } from "@shared/components/auth/RoleGate";
-import { IaStatusBadge } from "@features/gravacoes/components/IaStatusBadge";
 import { useIsMobile } from "@shared/hooks/use-mobile";
 import {
   Search, ExternalLink, Plus, Globe, GlobeLock,
@@ -92,9 +91,6 @@ function GravacaoRow({ g }: { g: any }) {
           )}
         </Badge>
       </td>
-      <td className="py-2 px-3">
-        <IaStatusBadge iaStatus={g.iaStatus} iaErro={g.iaErro} />
-      </td>
       <td className="py-2 px-3 text-right whitespace-nowrap">
         <div className="flex items-center gap-1 justify-end">
           <Button variant="outline" size="sm" className="h-7 md:h-7 text-xs" asChild>
@@ -144,7 +140,6 @@ function GravacaoMobileCard({ g }: { g: any }) {
           <Badge variant={isPublished ? "default" : "secondary"} className="text-[10px] h-5">
             {isPublished ? "Publicado" : "Rascunho"}
           </Badge>
-          <IaStatusBadge iaStatus={g.iaStatus} iaErro={g.iaErro} />
         </div>
       </div>
 
@@ -191,14 +186,13 @@ function SortHeader({
 export default function AdminGravacoesPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [iaFilter, setIaFilter] = useState<string>("ALL");
   const [tipoFilter, setTipoFilter] = useState<string>("ALL");
   const [sortField, setSortField] = useState<SortField>("data");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const debouncedSearch = useDebounce(search, 300);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const isMobile = useIsMobile();
-  const extraFilters = (tipoFilter !== "ALL" ? 1 : 0) + (iaFilter !== "ALL" ? 1 : 0);
+  const extraFilters = tipoFilter !== "ALL" ? 1 : 0;
 
   // @ts-ignore Convex TS2589
   const gravacoes = useQuery(api.gravacoes.queries.list, {
@@ -222,15 +216,6 @@ export default function AdminGravacoesPage() {
     if (tipoFilter !== "ALL") {
       result = result.filter((g: any) => g.tipo === tipoFilter);
     }
-    if (iaFilter !== "ALL") {
-      result = result.filter((g: any) => {
-        if (iaFilter === "CONCLUIDO") return g.iaStatus === "CONCLUIDO";
-        if (iaFilter === "PENDENTE") return !g.iaStatus || g.iaStatus === "PENDENTE";
-        if (iaFilter === "ERRO") return g.iaStatus === "ERRO";
-        if (iaFilter === "PROCESSANDO") return g.iaStatus === "TRANSCREVENDO" || g.iaStatus === "ANALISANDO";
-        return true;
-      });
-    }
 
     // Ordenar
     result.sort((a: any, b: any) => {
@@ -243,7 +228,7 @@ export default function AdminGravacoesPage() {
     });
 
     return result;
-  }, [gravacoes, iaFilter, tipoFilter, sortField, sortDir]);
+  }, [gravacoes, tipoFilter, sortField, sortDir]);
 
   return (
     <AdminGate fallback={<p className="text-muted-foreground">Acesso restrito a administradores</p>}>
@@ -275,7 +260,7 @@ export default function AdminGravacoesPage() {
               className="pl-9 h-11 md:pl-8 md:h-8"
             />
           </div>
-          {/* Mobile: status em chips + Filtros (tipo, IA) em Drawer */}
+          {/* Mobile: status em chips + Filtros (tipo) em Drawer */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none md:hidden">
             {(["ALL", "RASCUNHO", "PUBLICADO"] as const).map((s) => (
               <Button
@@ -323,18 +308,6 @@ export default function AdminGravacoesPage() {
                 </Button>
               );
             })}
-            <span className="w-px h-5 bg-border shrink-0" />
-            {(["ALL", "CONCLUIDO", "PENDENTE", "ERRO"] as const).map((s) => (
-              <Button
-                key={s}
-                variant={iaFilter === s ? "default" : "outline"}
-                size="sm"
-                className="h-7 md:h-7 text-xs shrink-0"
-                onClick={() => setIaFilter(s)}
-              >
-                {s === "ALL" ? "IA" : s === "CONCLUIDO" ? "OK" : s === "PENDENTE" ? "Pend" : "Erro"}
-              </Button>
-            ))}
           </div>
         </div>
 
@@ -364,7 +337,6 @@ export default function AdminGravacoesPage() {
                   <SortHeader label="Título" field="titulo" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
                   <SortHeader label="Data" field="data" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
                   <SortHeader label="Status" field="status" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
-                  <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground">IA</th>
                   <th className="py-2 px-3" />
                 </tr>
               </thead>
@@ -394,21 +366,6 @@ export default function AdminGravacoesPage() {
                       onClick={() => setTipoFilter(t)}
                     >
                       {t === "ALL" ? "Tipo: Todos" : TIPO_CONFIG[t]?.label || t}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Status da IA</p>
-                <div className="flex flex-wrap gap-2">
-                  {(["ALL", "CONCLUIDO", "PENDENTE", "ERRO"] as const).map((s) => (
-                    <Button
-                      key={s}
-                      variant={iaFilter === s ? "default" : "outline"}
-                      className="h-10 px-4 text-sm rounded-full"
-                      onClick={() => setIaFilter(s)}
-                    >
-                      {s === "ALL" ? "IA: Todos" : s === "CONCLUIDO" ? "Concluído" : s === "PENDENTE" ? "Pendente" : "Erro"}
                     </Button>
                   ))}
                 </div>

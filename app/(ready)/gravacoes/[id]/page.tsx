@@ -104,7 +104,7 @@ export default function GravacaoDetailPage() {
   const pregador = gravacao.pregadorNome || gravacao.pregadorInfo?.nome;
   const dataFormatada = format(parseISO(gravacao.data), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
   const comentarioCount = comentarios?.filter((c: any) => !c.parentId).length ?? 0;
-  const hasAudio = gravacao.audioUrl && gravacao.iaStatus === "CONCLUIDO";
+  const hasAudio = !!gravacao.audioUrl;
 
   return (
     <HeaderLayout>
@@ -167,12 +167,6 @@ export default function GravacaoDetailPage() {
                 }}
               />
             </div>
-          )}
-
-          {gravacao.audioUrl && gravacao.iaStatus !== "CONCLUIDO" && (
-            <Button variant="outline" disabled className="h-12 w-full text-sm text-muted-foreground">
-              Áudio em preparação — volte em alguns minutos
-            </Button>
           )}
 
           {/* 5. Reações + compartilhar */}

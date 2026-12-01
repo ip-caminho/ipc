@@ -15,7 +15,7 @@ import { useAudioPlayer } from "@shared/audio/useAudioPlayer";
 import { useWaveformPeaks } from "../hooks/useWaveformPeaks";
 import { WaveformCanvas, type WaveformRegion } from "./WaveformCanvas";
 
-// Slider com bandas coloridas para regiões (sermão/avisos) — usado no fallback mobile
+// Slider com banda colorida para o trecho do sermão — usado no fallback mobile
 function RegionSlider({
   value,
   max,
@@ -91,8 +91,6 @@ interface SegmentEditorProps {
   audioUrl: string;
   inicioSermao?: number | null;
   fimSermao?: number | null;
-  inicioAvisos?: number | null;
-  fimAvisos?: number | null;
 }
 
 const CDN_BASE = "https://cdn.yhc.com.br";
@@ -144,8 +142,6 @@ export function SegmentEditor({
   audioUrl,
   inicioSermao,
   fimSermao,
-  inicioAvisos,
-  fimAvisos,
 }: SegmentEditorProps) {
   const updateGravacao = useMutation(api.gravacoes.mutations.update);
   const globalPlayer = useAudioPlayer();
@@ -157,8 +153,6 @@ export function SegmentEditor({
 
   const [iSermao, setISermao] = useState(secondsToHHMMSS(inicioSermao));
   const [fSermao, setFSermao] = useState(secondsToHHMMSS(fimSermao));
-  const [iAvisos, setIAvisos] = useState(secondsToHHMMSS(inicioAvisos));
-  const [fAvisos, setFAvisos] = useState(secondsToHHMMSS(fimAvisos));
   const [saving, setSaving] = useState(false);
   const cdnUrl = toCdnUrl(audioUrl);
   const { peaks, loading: waveformLoading, progress: waveformProgress, error: waveformError } = useWaveformPeaks(cdnUrl);
@@ -167,16 +161,11 @@ export function SegmentEditor({
     const r: WaveformRegion[] = [];
     const is = hhmmssToSeconds(iSermao);
     const fs = hhmmssToSeconds(fSermao);
-    const ia = hhmmssToSeconds(iAvisos);
-    const fa = hhmmssToSeconds(fAvisos);
     if (is != null && fs != null) {
       r.push({ start: is, end: fs, color: "hsla(210, 80%, 55%, 0.15)", label: "Sermão" });
     }
-    if (ia != null && fa != null) {
-      r.push({ start: ia, end: fa, color: "hsla(40, 90%, 55%, 0.2)", label: "Avisos" });
-    }
     return r;
-  }, [iSermao, fSermao, iAvisos, fAvisos]);
+  }, [iSermao, fSermao]);
 
   const [previewLabel, setPreviewLabel] = useState<string | null>(null);
   const previewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -246,8 +235,6 @@ export function SegmentEditor({
         data: {
           inicioSermao: hhmmssToSeconds(iSermao) ?? undefined,
           fimSermao: hhmmssToSeconds(fSermao) ?? undefined,
-          inicioAvisos: hhmmssToSeconds(iAvisos) ?? undefined,
-          fimAvisos: hhmmssToSeconds(fAvisos) ?? undefined,
         },
       });
       toast.success("Timestamps atualizados");
@@ -336,10 +323,6 @@ export function SegmentEditor({
               <span className="flex items-center gap-1">
                 <span className="inline-block w-3 h-3 rounded-sm" style={{ background: "hsla(210, 80%, 55%, 0.3)" }} />
                 Sermão
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="inline-block w-3 h-3 rounded-sm" style={{ background: "hsla(40, 90%, 55%, 0.4)" }} />
-                Avisos
               </span>
             </div>
           )}
@@ -436,93 +419,6 @@ export function SegmentEditor({
                     className="shrink-0"
                     title="Ouvir 5s antes deste ponto"
                     onClick={() => playPreview(Math.max(0, hhmmssToSeconds(fSermao)! - 5), "Fim sermão")}
-                  >
-                    <Volume2 className="h-3 w-3" />
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Avisos */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Avisos</span>
-            {hhmmssToSeconds(iAvisos) != null && hhmmssToSeconds(fAvisos) != null && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 md:h-7 text-xs gap-1"
-                onClick={() => playPreview(hhmmssToSeconds(iAvisos)!, "Avisos (início)")}
-              >
-                <Play className="h-3 w-3" /> Ouvir trecho
-              </Button>
-            )}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Início</Label>
-              <div className="flex gap-1.5">
-                <Input
-                  value={iAvisos}
-                  onChange={(e) => setIAvisos(e.target.value)}
-                  placeholder="HH:MM:SS"
-                  className="font-mono text-sm"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0"
-                  title="Usar posição atual"
-                  onClick={() => captureTime(setIAvisos)}
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </Button>
-                {hhmmssToSeconds(iAvisos) != null && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="shrink-0"
-                    title="Ouvir 5s a partir deste ponto"
-                    onClick={() => playPreview(hhmmssToSeconds(iAvisos)!, "Início avisos")}
-                  >
-                    <Volume2 className="h-3 w-3" />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs">Fim</Label>
-              <div className="flex gap-1.5">
-                <Input
-                  value={fAvisos}
-                  onChange={(e) => setFAvisos(e.target.value)}
-                  placeholder="HH:MM:SS"
-                  className="font-mono text-sm"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0"
-                  title="Usar posição atual"
-                  onClick={() => captureTime(setFAvisos)}
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </Button>
-                {hhmmssToSeconds(fAvisos) != null && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="shrink-0"
-                    title="Ouvir 5s antes deste ponto"
-                    onClick={() => playPreview(Math.max(0, hhmmssToSeconds(fAvisos)! - 5), "Fim avisos")}
                   >
                     <Volume2 className="h-3 w-3" />
                   </Button>

@@ -15,7 +15,6 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import {
   Empty,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
   EmptyDescription,
 } from "@/shared/components/ui/empty";
@@ -30,10 +29,6 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
-import { IaResultadoDisplay } from "@features/gravacoes/components/IaResultadoDisplay";
-import { IaProcessarButton } from "@features/gravacoes/components/IaProcessarButton";
-import { IaStatusBadge } from "@features/gravacoes/components/IaStatusBadge";
-import { IaProgressPanel } from "@features/gravacoes/components/IaProgressPanel";
 import { SegmentEditor } from "@features/gravacoes/components/SegmentEditor";
 import { useAudioPlayer } from "@shared/audio/useAudioPlayer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
@@ -41,7 +36,7 @@ import { PermissionGate } from "@shared/components/auth/PermissionGate";
 import { useAuth } from "@shared/providers/PermissionsProvider";
 import { TIPO_GRAVACAO_OPTIONS } from "@features/gravacoes/lib/constants";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
-import { ArrowLeft, Save, Plus, Trash2, Megaphone, Globe, GlobeLock, Play, Pause, MoreVertical, Sparkles, Download } from "lucide-react";
+import { ArrowLeft, Save, Trash2, Globe, GlobeLock, Play, Pause, MoreVertical, Download } from "lucide-react";
 import type { Id } from "@/convex/_generated/dataModel";
 import Link from "next/link";
 import { useIsMobile } from "@shared/hooks/use-mobile";
@@ -183,113 +178,6 @@ function DadosEditor({ gravacao }: { gravacao: any }) {
   );
 }
 
-interface Aviso {
-  titulo: string;
-  descricao: string;
-}
-
-function AvisosEditor({ gravacaoId, avisos: initial }: { gravacaoId: Id<"gravacoes">; avisos: Aviso[] }) {
-  // @ts-ignore Convex TS2589
-  const updateGravacao = useMutation(api.gravacoes.mutations.update);
-  const [avisos, setAvisos] = useState<Aviso[]>(initial);
-  const [saving, setSaving] = useState(false);
-  const [baseline, setBaseline] = useState(initial);
-  const dirty = JSON.stringify(avisos) !== JSON.stringify(baseline);
-
-  const update = (index: number, field: keyof Aviso, value: string) => {
-    setAvisos((prev) => prev.map((a, i) => (i === index ? { ...a, [field]: value } : a)));
-  };
-
-  const add = () => {
-    setAvisos((prev) => [...prev, { titulo: "", descricao: "" }]);
-  };
-
-  const remove = (index: number) => {
-    setAvisos((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const save = async () => {
-    const clean = avisos.filter((a) => a.titulo.trim() || a.descricao.trim());
-    setSaving(true);
-    try {
-      await updateGravacao({
-        id: gravacaoId,
-        data: { iaAvisos: clean },
-      });
-      setBaseline(avisos);
-      toast.success("Avisos salvos");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erro ao salvar");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Megaphone className="h-4 w-4" />
-            Avisos ({avisos.length})
-          </CardTitle>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={add} className="h-11 md:h-8">
-              <Plus className="h-3.5 w-3.5 mr-1" />
-              Adicionar
-            </Button>
-            <Button size="sm" onClick={save} disabled={saving} className="hidden md:inline-flex">
-              <Save className="h-3.5 w-3.5 mr-1" />
-              {saving ? "Salvando..." : "Salvar"}
-            </Button>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {dirty && (
-          <div className="md:hidden">
-            <StickyActionBar>
-              <Button onClick={save} disabled={saving}>
-                <Save className="h-4 w-4 mr-1" />
-                {saving ? "Salvando..." : "Salvar"}
-              </Button>
-            </StickyActionBar>
-          </div>
-        )}
-        {avisos.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nenhum aviso. Clique em Adicionar para criar.</p>
-        )}
-        {avisos.map((aviso, i) => (
-          <div key={i} className="space-y-2 p-3 rounded-md border">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Aviso {i + 1}</Label>
-              <Button
-                variant="ghost"
-                size="icon-tap"
-                className="text-muted-foreground hover:text-destructive"
-                onClick={() => remove(i)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-            <Input
-              placeholder="Título do aviso"
-              value={aviso.titulo}
-              onChange={(e) => update(i, "titulo", e.target.value)}
-            />
-            <Textarea
-              placeholder="Descrição"
-              value={aviso.descricao}
-              onChange={(e) => update(i, "descricao", e.target.value)}
-              className="min-h-[60px] md:min-h-[60px]"
-            />
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
 function AudioTab({ gravacao }: { gravacao: any }) {
   const globalPlayer = useAudioPlayer();
   const [baixando, setBaixando] = useState(false);
@@ -382,7 +270,7 @@ export default function GravacaoAdminPage() {
     return <p className="text-muted-foreground">Gravação não encontrada</p>;
   }
 
-  const isManager = can("gravacoes:update") || can("gravacoes:process_ai");
+  const isManager = can("gravacoes:update");
   if (!isManager) {
     return <p className="text-muted-foreground">Sem permissão</p>;
   }
@@ -422,15 +310,7 @@ export default function GravacaoAdminPage() {
           <DetailHeader backHref={`/gravacoes/${id}`} />
           <h1 className="text-lg font-bold line-clamp-2">{gravacao.titulo}</h1>
           <div className="flex flex-wrap items-center gap-2">
-            <IaStatusBadge iaStatus={gravacao.iaStatus} iaErro={gravacao.iaErro} />
             <div className="ml-auto flex items-center gap-1.5">
-              <PermissionGate permission="gravacoes:process_ai">
-                <IaProcessarButton
-                  gravacaoId={gravacao._id}
-                  iaStatus={gravacao.iaStatus}
-                  hasAudio={!!gravacao.audioUrl}
-                />
-              </PermissionGate>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="icon-tap">
@@ -471,21 +351,11 @@ export default function GravacaoAdminPage() {
           </Button>
           <div className="min-w-0">
             <h1 className="text-lg font-bold truncate">{gravacao.titulo}</h1>
-            <div className="flex items-center gap-2">
-              <p className="text-xs text-muted-foreground">Administração</p>
-              <IaStatusBadge iaStatus={gravacao.iaStatus} iaErro={gravacao.iaErro} />
-            </div>
+            <p className="text-xs text-muted-foreground">Administração</p>
           </div>
         </div>
 
           <div className="flex items-center gap-2">
-            <PermissionGate permission="gravacoes:process_ai">
-              <IaProcessarButton
-                gravacaoId={gravacao._id}
-                iaStatus={gravacao.iaStatus}
-                hasAudio={!!gravacao.audioUrl}
-              />
-            </PermissionGate>
             <PermissionGate permission="gravacoes:update">
               {gravacao.status === "RASCUNHO" ? (
                 <Button variant="outline" size="sm" onClick={handlePublish}>
@@ -509,20 +379,9 @@ export default function GravacaoAdminPage() {
       </div>
       )}
 
-      <IaProgressPanel
-        gravacaoId={gravacao._id}
-        iaStatus={gravacao.iaStatus}
-        iaErro={gravacao.iaErro}
-        iaTranscricao={gravacao.iaTranscricao}
-        youtubeUrl={gravacao.youtubeUrl}
-        audioUrl={gravacao.audioUrl}
-      />
-
       <Tabs defaultValue="dados">
         <TabsList className="w-full justify-start overflow-x-auto scrollbar-none">
           <TabsTrigger value="dados" className="shrink-0 px-3">Dados</TabsTrigger>
-          <TabsTrigger value="avisos" className="shrink-0 px-3">Avisos</TabsTrigger>
-          <TabsTrigger value="resultado" className="shrink-0 px-3">Resultado IA</TabsTrigger>
           <TabsTrigger value="segmentos" className="shrink-0 px-3">Trechos</TabsTrigger>
           {gravacao.audioUrl && (
             <TabsTrigger value="audio" className="shrink-0 px-3">Áudio</TabsTrigger>
@@ -533,34 +392,6 @@ export default function GravacaoAdminPage() {
           <DadosEditor gravacao={gravacao} />
         </TabsContent>
 
-        <TabsContent value="avisos" forceMount className="mt-4 data-[state=inactive]:hidden">
-          <AvisosEditor
-            gravacaoId={gravacao._id}
-            avisos={gravacao.iaAvisos || []}
-          />
-        </TabsContent>
-
-        <TabsContent value="resultado" className="mt-4">
-          {gravacao.iaResultado ? (
-            <IaResultadoDisplay
-              iaResultado={gravacao.iaResultado}
-              iaTranscricao={gravacao.iaTranscricao}
-            />
-          ) : (
-            <Empty className="border">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Sparkles />
-                </EmptyMedia>
-                <EmptyTitle>Sem resultado de IA</EmptyTitle>
-                <EmptyDescription>
-                  Processe a gravação para gerar tema, pontos-chave e frases.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </TabsContent>
-
         <TabsContent value="segmentos" className="mt-4">
           {gravacao.audioUrl ? (
             <SegmentEditor
@@ -568,8 +399,6 @@ export default function GravacaoAdminPage() {
               audioUrl={gravacao.audioUrl}
               inicioSermao={gravacao.inicioSermao}
               fimSermao={gravacao.fimSermao}
-              inicioAvisos={gravacao.inicioAvisos}
-              fimAvisos={gravacao.fimAvisos}
             />
           ) : (
             <Empty className="border">
