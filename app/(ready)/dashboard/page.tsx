@@ -16,7 +16,6 @@ import { Label } from "@/shared/components/ui/label";
 import { HeaderLayout } from "@shared/components/layout/HeaderLayout";
 import { PageHeader } from "@shared/components/layout/PageHeader";
 import { PushPermissionBanner } from "@shared/notifications/PushPermissionBanner";
-import { TodaySection } from "@features/dashboard/components/TodaySection";
 import { BirthdayList } from "@features/dashboard/components/BirthdayList";
 import { BoletimCard } from "@features/dashboard/components/BoletimCard";
 import { UltimoSermaoCard } from "@features/dashboard/components/UltimoSermaoCard";
@@ -155,8 +154,6 @@ export default function DashboardPage() {
         <UltimoSermaoCard />
 
         <ComentariosRecentesCard />
-
-        <TodaySection />
 
       <BirthdayList />
 

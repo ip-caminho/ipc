@@ -242,39 +242,6 @@ export const getById = query({
   },
 });
 
-export const getLatestAvisos = query({
-  args: {},
-  handler: async (ctx) => {
-    if (!(await checkPermission(ctx, "gravacoes:read"))) return null;
-    // Itera pelo index desc ate achar o primeiro sermao com avisos
-    const iter = ctx.db
-      .query("gravacoes")
-      .withIndex("by_data")
-      .order("desc");
-
-    for await (const g of iter) {
-      if (
-        g.tipo === "SERMAO" &&
-        g.iaStatus === "CONCLUIDO" &&
-        g.iaAvisos &&
-        g.iaAvisos.length > 0
-      ) {
-        return {
-          gravacaoId: g._id,
-          titulo: g.titulo,
-          data: g.data,
-          audioUrl: g.audioUrl || null,
-          inicioAvisos: g.inicioAvisos ?? null,
-          fimAvisos: g.fimAvisos ?? null,
-          avisos: g.iaAvisos,
-        };
-      }
-    }
-
-    return null;
-  },
-});
-
 // ===== Modo Quiosque =====
 // Queries dedicadas para o modo de visualizacao restrita (so sermoes).
 // Acessiveis apenas quando configApp.modoQuiosque = true.

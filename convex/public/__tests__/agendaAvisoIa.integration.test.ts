@@ -7,9 +7,9 @@ import { modules } from "../../test.setup";
 import { getSaoPauloDateString } from "../../_shared/datetime";
 import { as, seedUser } from "../../__tests__/helpers";
 
-// #382: eventos criados pela IA (origem "aviso-ia") nao vao para a agenda
-// publica. Nascem com publicadoNoSite: false e uma correcao unica despublica os
-// que ja existiam em producao.
+// #382: eventos antigos criados pela IA (origem "aviso-ia") nao vao para a
+// agenda publica; uma correcao unica despublica os que ja existiam em producao.
+// Nenhum evento novo nasce com essa origem.
 
 type T = ReturnType<typeof convexTest>;
 
@@ -107,65 +107,6 @@ async function seedCenario(t: T) {
   });
   return { semCampo, comTrue, comFalse, pessoa, passado, multiDia };
 }
-
-const AVISO = {
-  titulo: "Culto de louvor especial",
-  descricao: "Texto escrito pela IA",
-  dataEvento: EM_10_DIAS,
-};
-
-describe("createEventosFromAvisos (evento da IA nasce despublicado)", () => {
-  it("cria o evento com origem aviso-ia e publicadoNoSite false, fora da agenda publica", async () => {
-    const t = novoTeste();
-    // @ts-ignore Convex TS2589 (instanciacao de tipo profunda)
-    const r = await t.mutation(internal.gravacoes.ai.createEventosFromAvisos, {
-      avisos: [AVISO],
-    });
-    expect(r.created).toBe(1);
-
-    const eventos = await t.run(async (ctx) => ctx.db.query("calendarioEventos").collect());
-    expect(eventos).toHaveLength(1);
-    expect(eventos[0].origem).toBe("aviso-ia");
-    expect(eventos[0].publicadoNoSite).toBe(false);
-
-    expect((await idsNaAgenda(t)).has(eventos[0]._id)).toBe(false);
-    const proximos = await t.query(api.public.agenda.proximos, { limit: 50 });
-    expect(proximos.some((e) => e.id === eventos[0]._id)).toBe(false);
-  });
-
-  it("registra CREATE na auditoria", async () => {
-    const t = novoTeste();
-    await t.mutation(internal.gravacoes.ai.createEventosFromAvisos, { avisos: [AVISO] });
-    const [evento] = await t.run(async (ctx) => ctx.db.query("calendarioEventos").collect());
-
-    const logs = await logsDe(t, evento._id);
-    expect(logs).toHaveLength(1);
-    expect(logs[0].action).toBe("CREATE");
-    expect(logs[0].referenciaTabela).toBe("calendarioEventos");
-  });
-
-  it("dedup depois da correcao: nao cria segundo evento e o existente continua false", async () => {
-    const t = novoTeste();
-    const id = await seedEvento(t, {
-      titulo: AVISO.titulo,
-      data: AVISO.dataEvento,
-      origem: "aviso-ia",
-    });
-    await t.mutation(internal.gravacoes.migrations.despublicarEventosAvisoIa, {
-      aplicar: true,
-    });
-
-    const r = await t.mutation(internal.gravacoes.ai.createEventosFromAvisos, {
-      avisos: [AVISO],
-    });
-    expect(r.created).toBe(0);
-
-    const eventos = await t.run(async (ctx) => ctx.db.query("calendarioEventos").collect());
-    expect(eventos).toHaveLength(1);
-    expect(eventos[0]._id).toBe(id);
-    expect(eventos[0].publicadoNoSite).toBe(false);
-  });
-});
 
 describe("agenda publica", () => {
   it("evento de pessoa publicado aparece", async () => {
@@ -479,66 +420,5 @@ describe("edicao depois da correcao", () => {
     });
 
     expect((await idsNaAgenda(t)).has(c.semCampo)).toBe(true);
-  });
-});
-
-describe("painel Agenda do site", () => {
-  it("evento novo da IA vem com statusSite oculto", async () => {
-    const t = novoTeste();
-    await t.mutation(internal.gravacoes.ai.createEventosFromAvisos, { avisos: [AVISO] });
-    const admin = await seedAdminCalendario(t);
-
-    const itens = await admin.query(api.site.queries.getAgendaAdmin, {});
-    const item = itens.find((i) => i.titulo === AVISO.titulo);
-    expect(item?.statusSite).toBe("oculto");
-    expect(item?.evento?.publicadoNoSite).toBe(false);
-  });
-});
-
-describe("curadoria de avisos e painel do membro apontam para a mesma gravacao", () => {
-  it("com o ultimo sermao processado em rascunho, as duas queries devolvem a mesma gravacao", async () => {
-    const t = novoTeste();
-    const avisos = [{ titulo: "Aviso da semana", descricao: "Descricao" }];
-    await t.run(async (ctx) => {
-      // Antigo, publicado, com avisos
-      await ctx.db.insert("gravacoes", {
-        titulo: "Sermao antigo",
-        tipo: "SERMAO",
-        data: "2026-05-24",
-        status: "PUBLICADO",
-        iaStatus: "CONCLUIDO",
-        iaAvisos: avisos,
-      });
-    });
-    const rascunhoId = await t.run(async (ctx) =>
-      ctx.db.insert("gravacoes", {
-        titulo: "Sermao do domingo (rascunho)",
-        tipo: "SERMAO",
-        data: "2026-05-31",
-        status: "RASCUNHO",
-        iaStatus: "CONCLUIDO",
-        iaProcessadoEm: 1_780_000_000_000,
-        iaAvisos: avisos,
-      }),
-    );
-    // Mais novo ainda, mas a IA nao concluiu: as duas ignoram
-    await t.run(async (ctx) => {
-      await ctx.db.insert("gravacoes", {
-        titulo: "Sermao em processamento",
-        tipo: "SERMAO",
-        data: "2026-06-07",
-        status: "RASCUNHO",
-        iaStatus: "ANALISANDO",
-        iaAvisos: avisos,
-      });
-    });
-    const admin = await seedAdminCalendario(t);
-
-    const curadoria = await admin.query(api.site.queries.getGravacaoDoSite, {});
-    const membro = await admin.query(api.gravacoes.queries.getLatestAvisos, {});
-
-    expect(curadoria?.gravacaoId).toBe(rascunhoId);
-    expect(curadoria?.iaProcessadoEm).toBe(1_780_000_000_000);
-    expect(membro?.gravacaoId).toBe(rascunhoId);
   });
 });
