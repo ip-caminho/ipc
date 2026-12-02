@@ -153,14 +153,29 @@ describe("gravacoesIA (campos pesados separados)", () => {
 });
 
 describe("/subir-audio cria rascunho sem processamento", () => {
-  it("token valido: RASCUNHO, sem iaStatus, com a descricao 'Enviado por'", async () => {
+  const AUDIO_URL = "https://cdn.yhc.com.br/gravacoes-audio/x.mp3";
+
+  // Stub do token de teste, como em producao o token vem de AUDIO_UPLOAD_TOKEN
+  async function comToken(fn: (t: ReturnType<typeof convexTest>) => Promise<void>) {
     vi.stubEnv("AUDIO_UPLOAD_TOKEN", "token-de-teste");
     try {
-      const t = convexTest(schema, modules);
+      await fn(convexTest(schema, modules));
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }
+
+  async function totalGravacoes(t: ReturnType<typeof convexTest>) {
+    return t.run(async (ctx) => (await ctx.db.query("gravacoes").collect()).length);
+  }
+
+  it("sermao: RASCUNHO, titulo e textoBase iguais a passagem aparada, descricao 'Enviado por'", async () => {
+    await comToken(async (t) => {
       const { id } = await t.mutation(api.gravacoes.publicUpload.createRascunho, {
         token: "token-de-teste",
         tipo: "SERMAO",
-        audioUrl: "https://cdn.yhc.com.br/gravacoes-audio/x.mp3",
+        audioUrl: AUDIO_URL,
+        titulo: "  Romanos 8:28-30  ",
         nome: "Fulano",
         observacao: "Culto de domingo",
       });
@@ -169,13 +184,92 @@ describe("/subir-audio cria rascunho sem processamento", () => {
         const g = await ctx.db.get(id);
         expect(g!.status).toBe("RASCUNHO");
         expect(g!.iaStatus).toBeUndefined();
+        expect(g!.titulo).toBe("Romanos 8:28-30");
+        expect(g!.textoBase).toBe("Romanos 8:28-30");
         expect(g!.descricao).toBe("Enviado por Fulano. Culto de domingo");
         const agendadas = await ctx.db.system.query("_scheduled_functions").collect();
         expect(agendadas).toHaveLength(0);
       });
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    });
+  });
+
+  it("palestra: grava o titulo e nao grava textoBase", async () => {
+    await comToken(async (t) => {
+      const { id } = await t.mutation(api.gravacoes.publicUpload.createRascunho, {
+        token: "token-de-teste",
+        tipo: "PALESTRA",
+        audioUrl: AUDIO_URL,
+        titulo: "Estudo sobre oracao",
+      });
+
+      await t.run(async (ctx) => {
+        const g = await ctx.db.get(id);
+        expect(g!.status).toBe("RASCUNHO");
+        expect(g!.titulo).toBe("Estudo sobre oracao");
+        expect(g!.textoBase).toBeUndefined();
+      });
+    });
+  });
+
+  it("titulo vazio ou so com espacos e recusado e nada e criado", async () => {
+    await comToken(async (t) => {
+      await expect(
+        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+          token: "token-de-teste",
+          tipo: "SERMAO",
+          audioUrl: AUDIO_URL,
+          titulo: "",
+        }),
+      ).rejects.toThrow("Informe a passagem bíblica");
+      await expect(
+        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+          token: "token-de-teste",
+          tipo: "PALESTRA",
+          audioUrl: AUDIO_URL,
+          titulo: "   ",
+        }),
+      ).rejects.toThrow("Informe o título");
+      expect(await totalGravacoes(t)).toBe(0);
+    });
+  });
+
+  it("121 caracteres e recusado, exatamente 120 e aceito", async () => {
+    await comToken(async (t) => {
+      await expect(
+        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+          token: "token-de-teste",
+          tipo: "OUTRO",
+          audioUrl: AUDIO_URL,
+          titulo: "a".repeat(121),
+        }),
+      ).rejects.toThrow("Texto muito longo");
+      expect(await totalGravacoes(t)).toBe(0);
+
+      const limite = "a".repeat(120);
+      const { id } = await t.mutation(api.gravacoes.publicUpload.createRascunho, {
+        token: "token-de-teste",
+        tipo: "OUTRO",
+        audioUrl: AUDIO_URL,
+        titulo: limite,
+      });
+      await t.run(async (ctx) => {
+        expect((await ctx.db.get(id))!.titulo).toBe(limite);
+      });
+    });
+  });
+
+  it("token errado com titulo valido e recusado e nada e criado", async () => {
+    await comToken(async (t) => {
+      await expect(
+        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+          token: "outro-token",
+          tipo: "SERMAO",
+          audioUrl: AUDIO_URL,
+          titulo: "Romanos 8:28-30",
+        }),
+      ).rejects.toThrow("Link invalido ou expirado");
+      expect(await totalGravacoes(t)).toBe(0);
+    });
   });
 });
 
