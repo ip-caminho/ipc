@@ -308,7 +308,7 @@ export function SubirAudioForm() {
                 value={observacao}
                 disabled={busy}
                 onChange={(e) => setObservacao(e.target.value)}
-                placeholder="Ex.: pregador, data do culto, trecho a cortar…"
+                placeholder="Ex.: pregador, trecho a cortar…"
                 rows={3}
               />
             </div>
