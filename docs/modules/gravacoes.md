@@ -204,7 +204,7 @@ Nao ha processamento automatico: o audio sobe, a gravacao e criada e publicada, 
 | `/gravacoes/nova` | tipo, data (ultimo domingo por padrao, data local), titulo, pregador e passagem (opcionais), audio | sugerido `"<tipo> — dd/MM/yyyy"`, acompanha a data ate ser editado |
 | `/gravacoes/lote` | audios (varios); tipo e data por arquivo | nome do arquivo sem extensao e sem prefixo de data; vazio cai no formato de `nova` |
 
-Funcoes puras de titulo e data em `features/gravacoes/lib/rascunho.ts`: `tituloProvisorio`, `tituloDoArquivo`, `dataISOValida` e `hojeLocalISO`. A data vinda do nome do arquivo ("2025 03 30", "2025-03-30" ou "20250330") so vale se existir no calendario; senao usa hoje (data local, nao UTC).
+Funcoes puras de titulo e data em `features/gravacoes/lib/rascunho.ts`: `tituloProvisorio`, `tituloDoArquivo`, `dataISOValida`, `hojeLocalISO` e `hojeSaoPauloISO` (usada em `/subir-audio`, igual ao servidor). A data vinda do nome do arquivo ("2025 03 30", "2025-03-30" ou "20250330") so vale se existir no calendario; senao usa hoje (data local, nao UTC).
 
 Depois de criar em `nova`, a tela vai para `/gravacoes/[id]/admin` com o toast "Gravacao publicada", para marcar o trecho do sermao. Se `create` falhar depois do envio, a tela guarda o endereco do audio e oferece "Tentar de novo" sem reenviar.
 

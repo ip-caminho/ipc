@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import {
   dataISOValida,
   hojeLocalISO,
+  hojeSaoPauloISO,
   tituloDoArquivo,
   tituloProvisorio,
 } from "../rascunho";
@@ -97,5 +98,16 @@ describe("hojeLocalISO", () => {
 
   it("aceita a data informada", () => {
     expect(hojeLocalISO(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+  });
+});
+
+describe("hojeSaoPauloISO", () => {
+  it("usa o dia de Sao Paulo, nao o de UTC: 22h de 06/12 em SP ja e 07/12 em UTC", () => {
+    expect(hojeSaoPauloISO(new Date("2026-12-07T01:00:00Z"))).toBe("2026-12-06");
+  });
+
+  it("vira o dia a meia-noite de Sao Paulo (03h UTC)", () => {
+    expect(hojeSaoPauloISO(new Date("2026-12-07T02:59:59Z"))).toBe("2026-12-06");
+    expect(hojeSaoPauloISO(new Date("2026-12-07T03:00:00Z"))).toBe("2026-12-07");
   });
 });

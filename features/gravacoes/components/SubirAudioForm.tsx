@@ -26,7 +26,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { CheckCircle2, Loader2, UploadCloud } from "lucide-react";
-import { dataISOValida, hojeLocalISO } from "@features/gravacoes/lib/rascunho";
+import { dataISOValida, hojeSaoPauloISO } from "@features/gravacoes/lib/rascunho";
 
 const TIPOS = [
   { value: "SERMAO", label: "Sermão / Pregação" },
@@ -47,7 +47,9 @@ export function SubirAudioForm() {
   const [file, setFile] = useState<File | null>(null);
   const [tipo, setTipo] = useState<string>("SERMAO");
   const [titulo, setTitulo] = useState("");
-  const [data, setData] = useState(hojeLocalISO);
+  const [data, setData] = useState(hojeSaoPauloISO);
+  // Voluntario nao mexeu na data: vale "hoje" no momento do envio, nao o da abertura
+  const [dataEditada, setDataEditada] = useState(false);
   const [nome, setNome] = useState("");
   const [observacao, setObservacao] = useState("");
   const [step, setStep] = useState<"idle" | "comprimindo" | "enviando" | "ok">("idle");
@@ -56,8 +58,8 @@ export function SubirAudioForm() {
 
   const busy = step === "comprimindo" || step === "enviando" || isCompressing;
   const isSermao = tipo === "SERMAO";
-  // Calculado a cada render: aba aberta atravessando a meia-noite nao trava em ontem
-  const hoje = hojeLocalISO();
+  // Hoje em Sao Paulo, como no servidor; calculado a cada render (aba aberta atravessando a meia-noite)
+  const hoje = hojeSaoPauloISO();
 
   // Aceita arquivo do drop ou do seletor — exige tipo de audio
   function aceitarArquivo(f: File | undefined | null) {
@@ -80,10 +82,13 @@ export function SubirAudioForm() {
       toast.error(isSermao ? "Informe a passagem bíblica" : "Informe o título");
       return;
     }
-    if (!dataISOValida(data) || data > hojeLocalISO()) {
+    // Sem edicao, a data e a de hoje no envio (aba antiga restaurada nao publica com a data da abertura)
+    const dataEnvio = dataEditada ? data : hojeSaoPauloISO();
+    if (!dataISOValida(dataEnvio) || dataEnvio > hojeSaoPauloISO()) {
       toast.error("Informe uma data válida");
       return;
     }
+    if (dataEnvio !== data) setData(dataEnvio);
     try {
       // 1. Compressão client-side (qualquer áudio -> 64kbps mono MP3)
       setStep("comprimindo");
@@ -112,7 +117,7 @@ export function SubirAudioForm() {
         tipo: tipo as (typeof TIPOS)[number]["value"],
         audioUrl: publicUrl,
         titulo: titulo.trim(),
-        data,
+        data: dataEnvio,
         nome: nome.trim() || undefined,
         observacao: observacao.trim() || undefined,
       });
@@ -174,7 +179,8 @@ export function SubirAudioForm() {
                 setObservacao("");
                 setTipo("SERMAO");
                 setTitulo("");
-                setData(hojeLocalISO());
+                setData(hojeSaoPauloISO());
+                setDataEditada(false);
                 setStep("idle");
               }}
             >
@@ -283,7 +289,10 @@ export function SubirAudioForm() {
               <DatePickerBR
                 id="data"
                 value={data}
-                onChange={setData}
+                onChange={(iso) => {
+                  setData(iso);
+                  setDataEditada(true);
+                }}
                 max={hoje}
                 disabled={busy}
                 className="text-base"

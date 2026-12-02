@@ -66,7 +66,7 @@ Selecao → Compressao (FFmpeg.wasm) → Validacao pos-compressao → Upload (B2
 7. **Cadastro manual** (sem IA; nenhum audio ou texto vai para servico externo de IA):
    - `/gravacoes/nova` e `/gravacoes/lote` criam por `gravacoes.mutations.create`, que ja grava a gravacao PUBLICADA (exige `gravacoes:create` e `gravacoes:update` e so aceita `audioUrl` da pasta `gravacoes-audio/`)
    - Titulo, pregador e passagem sao digitados; o trecho do sermao (`inicioSermao`/`fimSermao`) e opcional, marcado na aba Trechos da edicao
-   - `/subir-audio` (voluntarios) continua criando RASCUNHO
+   - `/subir-audio` (voluntarios, sem login, com token) cria ja PUBLICADO por `gravacoes.publicUpload.create`, com passagem biblica (sermao) ou titulo e a data do culto informados pelo voluntario
    - Campos `ia*`, `youtubeUrl` e `inicioAvisos`/`fimAvisos` seguem no schema e nos documentos antigos, sem leitura nem escrita pelo sistema
 8. **Playback**: Media Fragment URI (`#t=inicio,fim`) restringe seek ao trecho do sermao; sem trecho marcado, toca o audio inteiro
 

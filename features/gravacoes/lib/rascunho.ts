@@ -34,6 +34,16 @@ export function hojeLocalISO(agora: Date = new Date()): string {
   return `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}`;
 }
 
+/**
+ * Data de hoje em Sao Paulo ("YYYY-MM-DD"), seja qual for o fuso do aparelho.
+ * Mesmo calculo de hojeBR em convex/gravacoes/publicUpload.ts (UTC-3, sem
+ * horario de verao desde 2019): tela e servidor concordam sobre "hoje".
+ */
+export function hojeSaoPauloISO(agora: Date = new Date()): string {
+  const sp = new Date(agora.getTime() - 3 * 60 * 60 * 1000);
+  return `${sp.getUTCFullYear()}-${pad(sp.getUTCMonth() + 1)}-${pad(sp.getUTCDate())}`;
+}
+
 /** Titulo sugerido: "<rotulo do tipo> — dd/MM/yyyy". Recebe a data ja escolhida. */
 export function tituloProvisorio(tipo: string, dataISO: string): string {
   if (!dataISOValida(dataISO)) return rotuloDoTipo(tipo);
