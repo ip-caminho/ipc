@@ -48,8 +48,6 @@ export function SubirAudioForm() {
   const [tipo, setTipo] = useState<string>("SERMAO");
   const [titulo, setTitulo] = useState("");
   const [data, setData] = useState(hojeSaoPauloISO);
-  // Voluntario nao mexeu na data: vale "hoje" no momento do envio, nao o da abertura
-  const [dataEditada, setDataEditada] = useState(false);
   const [nome, setNome] = useState("");
   const [observacao, setObservacao] = useState("");
   const [step, setStep] = useState<"idle" | "comprimindo" | "enviando" | "ok">("idle");
@@ -82,13 +80,12 @@ export function SubirAudioForm() {
       toast.error(isSermao ? "Informe a passagem bíblica" : "Informe o título");
       return;
     }
-    // Sem edicao, a data e a de hoje no envio (aba antiga restaurada nao publica com a data da abertura)
-    const dataEnvio = dataEditada ? data : hojeSaoPauloISO();
-    if (!dataISOValida(dataEnvio) || dataEnvio > hojeSaoPauloISO()) {
+    // Publica a data que esta na tela: quem abre no domingo e envia na segunda
+    // continua com a data do culto
+    if (!dataISOValida(data) || data > hojeSaoPauloISO()) {
       toast.error("Informe uma data válida");
       return;
     }
-    if (dataEnvio !== data) setData(dataEnvio);
     try {
       // 1. Compressão client-side (qualquer áudio -> 64kbps mono MP3)
       setStep("comprimindo");
@@ -117,7 +114,7 @@ export function SubirAudioForm() {
         tipo: tipo as (typeof TIPOS)[number]["value"],
         audioUrl: publicUrl,
         titulo: titulo.trim(),
-        data: dataEnvio,
+        data,
         nome: nome.trim() || undefined,
         observacao: observacao.trim() || undefined,
       });
@@ -180,7 +177,6 @@ export function SubirAudioForm() {
                 setTipo("SERMAO");
                 setTitulo("");
                 setData(hojeSaoPauloISO());
-                setDataEditada(false);
                 setStep("idle");
               }}
             >
@@ -289,10 +285,7 @@ export function SubirAudioForm() {
               <DatePickerBR
                 id="data"
                 value={data}
-                onChange={(iso) => {
-                  setData(iso);
-                  setDataEditada(true);
-                }}
+                onChange={setData}
                 max={hoje}
                 disabled={busy}
                 className="text-base"
