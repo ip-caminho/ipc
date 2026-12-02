@@ -152,7 +152,7 @@ describe("gravacoesIA (campos pesados separados)", () => {
   });
 });
 
-describe("/subir-audio cria rascunho sem processamento", () => {
+describe("/subir-audio publica direto sem processamento", () => {
   const AUDIO_URL = "https://cdn.yhc.com.br/gravacoes-audio/x.mp3";
 
   // Stub do token de teste, como em producao o token vem de AUDIO_UPLOAD_TOKEN
@@ -169,9 +169,9 @@ describe("/subir-audio cria rascunho sem processamento", () => {
     return t.run(async (ctx) => (await ctx.db.query("gravacoes").collect()).length);
   }
 
-  it("sermao: RASCUNHO, titulo e textoBase iguais a passagem aparada, descricao 'Enviado por'", async () => {
+  it("sermao: PUBLICADO, titulo e textoBase iguais a passagem aparada, descricao 'Enviado por', log de criacao", async () => {
     await comToken(async (t) => {
-      const { id } = await t.mutation(api.gravacoes.publicUpload.createRascunho, {
+      const { id } = await t.mutation(api.gravacoes.publicUpload.create, {
         token: "token-de-teste",
         tipo: "SERMAO",
         audioUrl: AUDIO_URL,
@@ -182,20 +182,29 @@ describe("/subir-audio cria rascunho sem processamento", () => {
 
       await t.run(async (ctx) => {
         const g = await ctx.db.get(id);
-        expect(g!.status).toBe("RASCUNHO");
+        expect(g!.status).toBe("PUBLICADO");
         expect(g!.iaStatus).toBeUndefined();
         expect(g!.titulo).toBe("Romanos 8:28-30");
         expect(g!.textoBase).toBe("Romanos 8:28-30");
         expect(g!.descricao).toBe("Enviado por Fulano. Culto de domingo");
         const agendadas = await ctx.db.system.query("_scheduled_functions").collect();
         expect(agendadas).toHaveLength(0);
+        // Banco de teste novo: o unico log e o desta criacao
+        const logs = await ctx.db.query("auditLogs").collect();
+        expect(logs).toHaveLength(1);
+        expect(logs[0].referenciaTabela).toBe("gravacoes");
+        expect(logs[0].referenciaId).toBe(id);
+        expect(logs[0].action).toBe("CREATE");
+        expect(logs[0].userId).toBeUndefined();
+        expect(logs[0].field).toBe("origem");
+        expect(logs[0].to).toBe("link público de envio");
       });
     });
   });
 
   it("palestra: grava o titulo e nao grava textoBase", async () => {
     await comToken(async (t) => {
-      const { id } = await t.mutation(api.gravacoes.publicUpload.createRascunho, {
+      const { id } = await t.mutation(api.gravacoes.publicUpload.create, {
         token: "token-de-teste",
         tipo: "PALESTRA",
         audioUrl: AUDIO_URL,
@@ -204,7 +213,7 @@ describe("/subir-audio cria rascunho sem processamento", () => {
 
       await t.run(async (ctx) => {
         const g = await ctx.db.get(id);
-        expect(g!.status).toBe("RASCUNHO");
+        expect(g!.status).toBe("PUBLICADO");
         expect(g!.titulo).toBe("Estudo sobre oracao");
         expect(g!.textoBase).toBeUndefined();
       });
@@ -214,7 +223,7 @@ describe("/subir-audio cria rascunho sem processamento", () => {
   it("titulo vazio ou so com espacos e recusado e nada e criado", async () => {
     await comToken(async (t) => {
       await expect(
-        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+        t.mutation(api.gravacoes.publicUpload.create, {
           token: "token-de-teste",
           tipo: "SERMAO",
           audioUrl: AUDIO_URL,
@@ -222,7 +231,7 @@ describe("/subir-audio cria rascunho sem processamento", () => {
         }),
       ).rejects.toThrow("Informe a passagem bíblica");
       await expect(
-        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+        t.mutation(api.gravacoes.publicUpload.create, {
           token: "token-de-teste",
           tipo: "PALESTRA",
           audioUrl: AUDIO_URL,
@@ -236,7 +245,7 @@ describe("/subir-audio cria rascunho sem processamento", () => {
   it("121 caracteres e recusado, exatamente 120 e aceito", async () => {
     await comToken(async (t) => {
       await expect(
-        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+        t.mutation(api.gravacoes.publicUpload.create, {
           token: "token-de-teste",
           tipo: "OUTRO",
           audioUrl: AUDIO_URL,
@@ -246,7 +255,7 @@ describe("/subir-audio cria rascunho sem processamento", () => {
       expect(await totalGravacoes(t)).toBe(0);
 
       const limite = "a".repeat(120);
-      const { id } = await t.mutation(api.gravacoes.publicUpload.createRascunho, {
+      const { id } = await t.mutation(api.gravacoes.publicUpload.create, {
         token: "token-de-teste",
         tipo: "OUTRO",
         audioUrl: AUDIO_URL,
@@ -261,7 +270,7 @@ describe("/subir-audio cria rascunho sem processamento", () => {
   it("token errado com titulo valido e recusado e nada e criado", async () => {
     await comToken(async (t) => {
       await expect(
-        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+        t.mutation(api.gravacoes.publicUpload.create, {
           token: "outro-token",
           tipo: "SERMAO",
           audioUrl: AUDIO_URL,
@@ -275,7 +284,7 @@ describe("/subir-audio cria rascunho sem processamento", () => {
   it("token errado com titulo vazio recusa pelo token, sem revelar a regra do titulo", async () => {
     await comToken(async (t) => {
       await expect(
-        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+        t.mutation(api.gravacoes.publicUpload.create, {
           token: "outro-token",
           tipo: "SERMAO",
           audioUrl: AUDIO_URL,

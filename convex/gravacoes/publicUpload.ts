@@ -1,6 +1,7 @@
 import { mutation, query } from "../_generated/server";
 import { v } from "convex/values";
 import { getPublicUrl } from "../files/helpers";
+import { createActionAuditLog } from "../_shared/auditHelpers";
 
 const TIPO = v.union(
   v.literal("SERMAO"),
@@ -37,9 +38,10 @@ export const checkToken = query({
   },
 });
 
-// Cria a gravacao como RASCUNHO, sem disparar IA. A compressao ja aconteceu no
-// browser (useAudioCompressor) antes do upload. Admin revisa, ajusta e publica.
-export const createRascunho = mutation({
+// Cria a gravacao ja PUBLICADA (decisao do Andre, 02/12/2026: sem IA, nao ha o
+// que revisar antes). A compressao ja aconteceu no browser (useAudioCompressor)
+// antes do upload. Quem tem o link publica para os membros.
+export const create = mutation({
   args: {
     token: v.string(),
     tipo: TIPO,
@@ -84,8 +86,14 @@ export const createRascunho = mutation({
       tipo: args.tipo,
       data: iso,
       audioUrl: args.audioUrl,
-      status: "RASCUNHO",
+      status: "PUBLICADO",
       descricao: descricaoPartes.join(". "),
+    });
+
+    // Sem login: o log fica sem autor e registra a origem
+    await createActionAuditLog(ctx, "CREATE", "gravacoes", id, {
+      field: "origem",
+      to: "link público de envio",
     });
 
     return { id };

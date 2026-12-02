@@ -210,7 +210,7 @@ Depois de criar em `nova`, a tela vai para `/gravacoes/[id]/admin` com o toast "
 
 ### `/subir-audio` (voluntarios)
 
-Sem login, com token (`publicUpload.createRascunho`): cria RASCUNHO com titulo `"<tipo> — dd/MM/yyyy"` e a descricao "Enviado por ...". Nao muda com o fim da IA.
+Sem login, com token (`publicUpload.create`): o voluntario informa a passagem biblica (sermao, vira titulo e `textoBase`) ou o titulo (demais tipos), obrigatorio, ate 120 caracteres. Cria ja PUBLICADO (desde 12/2026, #390), com a descricao "Enviado por ..." e log `CREATE` sem autor de origem "link público de envio".
 
 ### Trecho do sermao
 

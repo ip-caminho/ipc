@@ -37,7 +37,8 @@ No `/subir-audio`, o voluntário passa a informar um texto obrigatório: a passa
 - Teto de 120: é o único teto de título que o sistema já tem (`TITULO_MAX`, `features/gravacoes/lib/rascunho.ts:3`); `mutations.create` só exige não vazio (`mutations.ts:41-43`). Declarar a constante no próprio `publicUpload.ts` (convex não importa de `features/`).
 - Insert (linhas 71-78): `titulo` = texto digitado; se `tipo === "SERMAO"`, também `textoBase` = mesmo texto; nos demais, `textoBase` não é gravado.
 - `TIPO_LABEL` (linhas 12-17) e o `br` de `hojeBR()` (linha 63) deixam de ter uso: remover `TIPO_LABEL` e desestruturar só `iso`.
-- Inalterado: `status: "RASCUNHO"`, `tipo`, `data` de hoje, `descricao` com "Enviado por <nome>" e observação (linhas 64-69), sem agendamento.
+- **Publica direto** (decisão do André em 02/12/2026: "pode entrar direto, não como rascunho"): `status: "PUBLICADO"`, a mutation passa a se chamar `publicUpload.create` e grava log `CREATE` sem autor, com `field: "origem"` e `to: "link público de envio"`. A tela de sucesso diz "Gravação publicada para os membros". Quem tem o link publica para os membros e para o link de convidado (sermões).
+- Inalterado: `tipo`, `data` de hoje, `descricao` com "Enviado por <nome>" e observação (linhas 64-69), sem agendamento.
 - Atenção: em produção o Convex mascara a mensagem de `Error` simples ("Server Error"). Quem vê a mensagem em português é o voluntário pela validação da tela; a do servidor serve a quem chama direto e aos testes. Manter `Error`, como o restante do arquivo (linhas 55 e 60).
 
 ## Dado antigo e restante do fluxo
@@ -54,7 +55,7 @@ Não existe entrada de `/subir-audio` no `CONTEXT_MAP` (só uma menção na nota
 
 ## Testes (`convex/gravacoes/__tests__/gravacoesIA.integration.test.ts`, bloco das linhas 155-180)
 Ajustar o caso existente (linhas 160-166) para mandar `titulo` e criar, no mesmo `describe`:
-1. Sermão com `"  Romanos 8:28-30  "` → `titulo` e `textoBase` iguais a `"Romanos 8:28-30"`; continua `RASCUNHO`, descrição "Enviado por Fulano. Culto de domingo", nada agendado.
+1. Sermão com `"  Romanos 8:28-30  "` → `titulo` e `textoBase` iguais a `"Romanos 8:28-30"`; `PUBLICADO` com um log `CREATE` de origem "link público de envio", descrição "Enviado por Fulano. Culto de domingo", nada agendado.
 2. `PALESTRA` com título → `titulo` gravado, `textoBase` indefinido.
 3. `titulo: ""` e `titulo: "   "` → rejeita; nenhuma gravação criada.
 4. Texto de 121 caracteres → rejeita; texto de exatamente 120 → aceita.
@@ -73,7 +74,7 @@ Ordem recomendada (menor janela):
 O inverso (Convex antes) deixa a janela do tamanho do build da Vercel (minutos). Fazer em três deploys (argumento opcional, frontend, argumento obrigatório) zeraria a janela, mas é desproporcional para um link usado uma vez por semana. Aba aberta com a tela antiga falha em qualquer ordem até recarregar.
 
 ## Riscos
-- Voluntário cola a passagem em formato livre ("Jo 3.16 e Rm 8"): aceito como está, a equipe revisa o rascunho.
+- Voluntário cola a passagem em formato livre ("Jo 3.16 e Rm 8"): aceito como está; a equipe corrige na edição se precisar.
 - Janela de deploy descrita acima; mitigada pelo horário.
 
 ## Arquivos a Criar/Modificar
@@ -93,6 +94,6 @@ O inverso (Convex antes) deixa a janela do tamanho do build da Vercel (minutos).
 - [ ] A 390px: campo logo abaixo de Categoria, rótulo "Passagem bíblica" no sermão e "Título" nos demais, sem rolagem horizontal, botão com 44px.
 - [ ] Com o campo vazio ou só com espaços, o clique em Enviar mostra "Informe a passagem bíblica" (ou "Informe o título") e nenhuma compressão começa.
 - [ ] Trocar a categoria mantém o texto digitado e troca o rótulo.
-- [ ] Envio de sermão em prod (após o deploy): rascunho com `titulo` e `textoBase` iguais ao texto; envio de palestra: só `titulo`.
+- [ ] Envio de sermão em prod (após o deploy): gravação publicada com `titulo` e `textoBase` iguais ao texto; envio de palestra: só `titulo`.
 - [ ] Chamada direta a `createRascunho` sem `titulo`, com `titulo` vazio ou com 121 caracteres é recusada.
-- [ ] Descrição do rascunho continua "Enviado por <nome>. <observação>".
+- [ ] Descrição da gravação continua "Enviado por <nome>. <observação>".

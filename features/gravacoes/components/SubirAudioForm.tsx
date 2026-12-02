@@ -39,7 +39,7 @@ export function SubirAudioForm() {
 
   const check = useQuery(api.gravacoes.publicUpload.checkToken, { token });
   const getUploadUrl = useAction(api.files.upload.getPublicAudioUploadUrl);
-  const createRascunho = useMutation(api.gravacoes.publicUpload.createRascunho);
+  const createGravacao = useMutation(api.gravacoes.publicUpload.create);
   const { compress, isCompressing, progress } = useAudioCompressor();
 
   const [file, setFile] = useState<File | null>(null);
@@ -97,8 +97,8 @@ export function SubirAudioForm() {
       });
       if (!resp.ok) throw new Error(`Upload falhou (${resp.status})`);
 
-      // 3. Cria o rascunho (sem IA)
-      await createRascunho({
+      // 3. Cria a gravação já publicada
+      await createGravacao({
         token,
         tipo: tipo as (typeof TIPOS)[number]["value"],
         audioUrl: publicUrl,
@@ -151,7 +151,7 @@ export function SubirAudioForm() {
             </div>
             <CardTitle>Áudio enviado!</CardTitle>
             <CardDescription>
-              Recebido como rascunho. A equipe vai revisar e publicar. Obrigado!
+              Gravação publicada para os membros. Obrigado!
             </CardDescription>
           </CardHeader>
           <CardContent>
