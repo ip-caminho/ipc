@@ -44,6 +44,7 @@ export function SubirAudioForm() {
 
   const [file, setFile] = useState<File | null>(null);
   const [tipo, setTipo] = useState<string>("SERMAO");
+  const [titulo, setTitulo] = useState("");
   const [nome, setNome] = useState("");
   const [observacao, setObservacao] = useState("");
   const [step, setStep] = useState<"idle" | "comprimindo" | "enviando" | "ok">("idle");
@@ -51,6 +52,7 @@ export function SubirAudioForm() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const busy = step === "comprimindo" || step === "enviando" || isCompressing;
+  const isSermao = tipo === "SERMAO";
 
   // Aceita arquivo do drop ou do seletor — exige tipo de audio
   function aceitarArquivo(f: File | undefined | null) {
@@ -66,6 +68,11 @@ export function SubirAudioForm() {
     e.preventDefault();
     if (!file) {
       toast.error("Selecione um arquivo de áudio");
+      return;
+    }
+    // Valida antes de comprimir: comprimir e subir é a parte demorada
+    if (!titulo.trim()) {
+      toast.error(isSermao ? "Informe a passagem bíblica" : "Informe o título");
       return;
     }
     try {
@@ -95,6 +102,7 @@ export function SubirAudioForm() {
         token,
         tipo: tipo as (typeof TIPOS)[number]["value"],
         audioUrl: publicUrl,
+        titulo: titulo.trim(),
         nome: nome.trim() || undefined,
         observacao: observacao.trim() || undefined,
       });
@@ -155,6 +163,7 @@ export function SubirAudioForm() {
                 setNome("");
                 setObservacao("");
                 setTipo("SERMAO");
+                setTitulo("");
                 setStep("idle");
               }}
             >
@@ -245,6 +254,20 @@ export function SubirAudioForm() {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="titulo">{isSermao ? "Passagem bíblica" : "Título"}</Label>
+              <Input
+                id="titulo"
+                value={titulo}
+                maxLength={120}
+                autoComplete="off"
+                disabled={busy}
+                onChange={(e) => setTitulo(e.target.value)}
+                placeholder={isSermao ? "Ex.: Romanos 8:28-30" : "Ex.: Estudo sobre oração"}
+                className="text-base md:text-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="nome">Seu nome (opcional)</Label>
               <Input
                 id="nome"
@@ -267,7 +290,7 @@ export function SubirAudioForm() {
               />
             </div>
 
-            <Button type="submit" className="h-11 md:h-11 w-full" disabled={busy || !file}>
+            <Button type="submit" className="h-11 md:h-11 w-full" disabled={busy || !file || !titulo.trim()}>
               {step === "comprimindo" && (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
