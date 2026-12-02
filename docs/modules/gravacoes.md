@@ -31,7 +31,7 @@ O modulo permite que a igreja gerencie gravacoes de cultos. O fluxo principal e:
 2. A gravacao e criada ja PUBLICADA, com titulo, data, pregador e passagem digitados (no lote, o titulo vem do nome do arquivo)
 3. Na edicao (`/gravacoes/[id]/admin`), ajusta dados e, se quiser, marca o trecho do sermao
 4. Membros ouvem (sem trecho marcado, toca o audio inteiro), reagem e comentam
-5. Voluntarios enviam por `/subir-audio` (sem login, com token): nasce RASCUNHO e a equipe revisa e publica
+5. Voluntarios enviam por `/subir-audio` (sem login, com token): a gravacao nasce PUBLICADA (sem revisao previa), com a passagem ou o titulo e a data do culto informados pelo voluntario, e um log de origem
 
 ### Tipos de gravacao
 
@@ -210,7 +210,7 @@ Depois de criar em `nova`, a tela vai para `/gravacoes/[id]/admin` com o toast "
 
 ### `/subir-audio` (voluntarios)
 
-Sem login, com token (`publicUpload.create`): o voluntario informa a passagem biblica (sermao, vira titulo e `textoBase`) ou o titulo (demais tipos), obrigatorio, ate 120 caracteres, e a data do culto (a tela ja a preenche com a de hoje; o servidor recusa data inexistente ou posterior a hoje em Sao Paulo, com "Data inválida"). Cria ja PUBLICADO (desde 12/2026, #390), com a descricao "Enviado por ..." e log `CREATE` sem autor de origem "link público de envio".
+Sem login, com token (`publicUpload.create`): o voluntario informa a passagem biblica (sermao, vira titulo e `textoBase`) ou o titulo (demais tipos), obrigatorio, ate 120 caracteres, e a data do culto (a tela ja a preenche com a de hoje; o servidor recusa data inexistente ou posterior a hoje em Sao Paulo, com "Data inválida"). Cria ja PUBLICADO (desde 12/2026, #390), com a descricao "Enviado por ..." e log `CREATE` de origem "link público de envio" (sem autor quando nao ha login; com sessao ativa, o log leva o usuario logado).
 
 ### Trecho do sermao
 
@@ -218,7 +218,7 @@ Opcional. Sem trecho, o player toca o audio inteiro. Marcado na aba Trechos da e
 
 ### Lacunas conhecidas
 
-- **Auditoria**: o CREATE nao guarda conteudo (de uma gravacao excluida sobra so "criou" e "excluiu"); `/subir-audio` nao gera log; nao ha campo de motivo.
+- **Auditoria**: o CREATE nao guarda conteudo (de uma gravacao excluida sobra so "criou" e "excluiu"); o log do `/subir-audio` so registra a origem ("link público de envio"), sem autor quando nao ha login; nao ha campo de motivo.
 - **Arquivo orfao**: fechar a aba entre o envio e a criacao, ou um item do lote que falha (sem nova tentativa), deixa audio no B2 sem gravacao; so a varredura manual (`convex/files/varredura.ts`) limpa.
 - **Edicao em duas abas**: `DadosEditor` copia a gravacao uma vez e salva os 8 campos; a segunda aba grava valores velhos por cima.
 - **Trecho digitado**: o editor aceita fim antes do inicio e tempo alem da duracao, e apagar o campo nao limpa o trecho.
@@ -591,5 +591,5 @@ A permissao de processar com IA deixou de existir. A string antiga que sobrou em
 | `convex/gravacoes/comentarios.ts` | Comentarios + reacoes |
 | `convex/gravacoes/escutas.ts` | Tracking de escutas |
 | `convex/gravacoes/escutasHelpers.ts` | Funcoes puras de calculo de progresso |
-| `convex/gravacoes/publicUpload.ts` | Envio publico (`/subir-audio`), cria RASCUNHO |
+| `convex/gravacoes/publicUpload.ts` | Envio publico (`/subir-audio`): cria ja PUBLICADO, com a data escolhida pelo voluntario e log de origem |
 | `convex/gravacoes/series.ts` | CRUD de series |

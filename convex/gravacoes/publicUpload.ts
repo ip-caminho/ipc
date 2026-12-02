@@ -114,7 +114,8 @@ export const create = mutation({
       descricao: descricaoPartes.join(". "),
     });
 
-    // Sem login: o log fica sem autor e registra a origem
+    // O log registra a origem; fica sem autor quando nao ha login (com sessao
+    // ativa, getAuditActor usa o usuario logado)
     await createActionAuditLog(ctx, "CREATE", "gravacoes", id, {
       field: "origem",
       to: "link público de envio",

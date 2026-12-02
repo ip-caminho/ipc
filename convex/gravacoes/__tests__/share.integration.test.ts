@@ -65,7 +65,7 @@ describe("compartilhar gravacao", () => {
       resumo: "Resumo escrito pela IA",
       descricao: "Descricao escrita pela IA",
     });
-    // Rascunho do /subir-audio publicado: a descricao e "Enviado por ..."
+    // Gravacao do /subir-audio: a descricao e "Enviado por ..."
     const soDescricao = await gravacao(t, "PUBLICADO", {
       descricao: "Enviado por Fulano. Culto de domingo",
     });

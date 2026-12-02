@@ -25,12 +25,12 @@ No `/subir-audio`, o voluntário passa a informar um texto obrigatório: a passa
 - Campo **Data** logo depois da passagem/título: `DatePickerBR` (`shared/components/ui/date-picker-br.tsx`, mesmo uso de `app/(ready)/gravacoes/nova/page.tsx:216-222`), valor inicial `hojeLocalISO()` (`features/gravacoes/lib/rascunho.ts`), `max` = hoje, `disabled={busy}`. O voluntário só muda se o culto não foi hoje.
 - Validação da data no cliente, antes de comprimir e junto das outras: `dataISOValida(data)` falso ou data posterior a hoje → toast "Informe uma data válida" e não segue.
 - Trocar a categoria depois de digitar: **o texto fica**, só rótulo e placeholder mudam (um estado único). Quem corrige a categoria não perde o que digitou.
-- `createRascunho` (linhas 94-100) passa a mandar `titulo: titulo.trim()`.
+- `publicUpload.create` (linhas 94-100) passa a mandar `titulo: titulo.trim()`.
 - "Enviar outro áudio" (linhas 153-159) também limpa `titulo` e volta `data` para hoje.
 - Manter `useState` como o resto do formulário; migrar para React Hook Form seria refatoração fora do pedido.
 - A observação (placeholder na linha 265) e o nome continuam iguais.
 
-## Backend (`convex/gravacoes/publicUpload.ts`, `createRascunho`, linhas 45-82)
+## Backend (`convex/gravacoes/publicUpload.ts`, `create`, linhas 45-82)
 - Novo argumento obrigatório `titulo: v.string()` (args, linhas 46-52) e novo argumento obrigatório `data: v.string()` (data do culto, `yyyy-MM-dd`).
 - Ordem das checagens: token (linha 54), URL do áudio (linha 59) e só então o texto. Token errado continua recusado sem revelar mais nada.
 - `const titulo = args.titulo.trim()`:
@@ -40,7 +40,7 @@ No `/subir-audio`, o voluntário passa a informar um texto obrigatório: a passa
 - Teto de 120: é o único teto de título que o sistema já tem (`TITULO_MAX`, `features/gravacoes/lib/rascunho.ts:3`); `mutations.create` só exige não vazio (`mutations.ts:41-43`). Declarar a constante no próprio `publicUpload.ts` (convex não importa de `features/`).
 - Insert (linhas 71-78): `titulo` = texto digitado; se `tipo === "SERMAO"`, também `textoBase` = mesmo texto; nos demais, `textoBase` não é gravado.
 - `TIPO_LABEL` (linhas 12-17) e o `br` de `hojeBR()` (linha 63) deixam de ter uso: remover `TIPO_LABEL` e desestruturar só `iso`.
-- **Publica direto** (decisão do André em 02/12/2026: "pode entrar direto, não como rascunho"): `status: "PUBLICADO"`, a mutation passa a se chamar `publicUpload.create` e grava log `CREATE` sem autor, com `field: "origem"` e `to: "link público de envio"`. A tela de sucesso diz "Gravação publicada para os membros". Quem tem o link publica para os membros e para o link de convidado (sermões).
+- **Publica direto** (decisão do André em 02/12/2026: "pode entrar direto, não como rascunho"): `status: "PUBLICADO"`, a mutation passa a se chamar `publicUpload.create` e grava log `CREATE` de origem, sem autor quando não há login (com sessão ativa, `getAuditActor` usa o usuário logado), com `field: "origem"` e `to: "link público de envio"`. A tela de sucesso diz "Gravação publicada para os membros". Quem tem o link publica para os membros e para o link de convidado (sermões).
 - Inalterado: `tipo`, `descricao` com "Enviado por <nome>" e observação (linhas 64-69), sem agendamento.
 - Atenção: em produção o Convex mascara a mensagem de `Error` simples ("Server Error"). Quem vê a mensagem em português é o voluntário pela validação da tela; a do servidor serve a quem chama direto e aos testes. Manter `Error`, como o restante do arquivo (linhas 55 e 60).
 
@@ -51,7 +51,7 @@ No `/subir-audio`, o voluntário passa a informar um texto obrigatório: a passa
 
 ## Impacto em Shared
 - [ ] Toca arquivos sensíveis? Não (sem `schema.ts`, sem `FileUpload.tsx`).
-- [ ] Risco de regressão: só `/subir-audio`. Único chamador de `createRascunho` é `SubirAudioForm.tsx:94`.
+- [ ] Risco de regressão: só `/subir-audio`. Único chamador de `publicUpload.create` é `SubirAudioForm.tsx:94`.
 
 ## DevContext
 Não existe entrada de `/subir-audio` no `CONTEXT_MAP` (só uma menção na nota de `/g/[token]`, `shared/components/layout/DevContext.tsx:335`), e o DevContext só é montado no layout autenticado (`app/(ready)/layout.tsx`). Recomendação: não criar entrada nesta mudança.
@@ -104,7 +104,7 @@ O inverso (Convex antes) deixa a janela do tamanho do build da Vercel (minutos).
 - [ ] Com o campo vazio ou só com espaços, o clique em Enviar mostra "Informe a passagem bíblica" (ou "Informe o título") e nenhuma compressão começa.
 - [ ] Trocar a categoria mantém o texto digitado e troca o rótulo.
 - [ ] Envio de sermão em prod (após o deploy): gravação publicada com `titulo` e `textoBase` iguais ao texto; envio de palestra: só `titulo`.
-- [ ] Chamada direta a `createRascunho` sem `titulo`, com `titulo` vazio ou com 121 caracteres é recusada.
+- [ ] Chamada direta a `publicUpload.create` sem `titulo`, com `titulo` vazio ou com 121 caracteres é recusada.
 - [ ] Descrição da gravação continua "Enviado por <nome>. <observação>".
 - [ ] A 390px: campo "Data" logo abaixo de passagem/título, já com a data de hoje; o calendário não deixa escolher dia futuro.
 - [ ] Envio com a data de um culto passado grava essa data; "Enviar outro áudio" volta a data para hoje.

@@ -74,7 +74,7 @@ export const deleteFile = internalAction({
 
 // Upload PUBLICO de audio (sem login) — protegido por token no link e restrito a
 // pasta de audio + mimetype audio/*. Usado pela pagina /subir-audio (voluntarios
-// de multimidia). Ver convex/gravacoes/publicUpload.ts para a criacao do rascunho.
+// de multimidia). Ver convex/gravacoes/publicUpload.ts para a criação da gravação.
 export const getPublicAudioUploadUrl = action({
   args: {
     token: v.string(),
