@@ -271,6 +271,20 @@ describe("/subir-audio cria rascunho sem processamento", () => {
       expect(await totalGravacoes(t)).toBe(0);
     });
   });
+
+  it("token errado com titulo vazio recusa pelo token, sem revelar a regra do titulo", async () => {
+    await comToken(async (t) => {
+      await expect(
+        t.mutation(api.gravacoes.publicUpload.createRascunho, {
+          token: "outro-token",
+          tipo: "SERMAO",
+          audioUrl: AUDIO_URL,
+          titulo: "",
+        }),
+      ).rejects.toThrow("Link invalido ou expirado");
+      expect(await totalGravacoes(t)).toBe(0);
+    });
+  });
 });
 
 describe("getById nao entrega os campos do antigo processamento por IA", () => {

@@ -21,7 +21,7 @@ No `/subir-audio`, o voluntário passa a informar um texto obrigatório: a passa
   - Demais: "Título", placeholder "Ex.: Estudo sobre oração".
 - Sem "(opcional)" no rótulo; os outros dois campos já dizem "(opcional)" (linhas 248 e 259).
 - `Input` do shadcn com `id="titulo"`, `maxLength={120}`, `autoComplete="off"`, `disabled={busy}`, `className="text-base md:text-sm"` (evita o zoom do iOS, como em `nova/page.tsx:232`). Largura total; nada novo lado a lado, cabe em 390px.
-- Validação no cliente, **antes de comprimir** (início de `handleSubmit`, junto do teste de arquivo, linhas 67-70): `titulo.trim()` vazio → toast "Informe a passagem bíblica" ou "Informe o título" e não segue. Botão Enviar (linha 270) fica `disabled` também quando `!titulo.trim()`.
+- Validação no cliente, **antes de comprimir** (início de `handleSubmit`, junto do teste de arquivo, linhas 67-70): `titulo.trim()` vazio → toast "Informe a passagem bíblica" ou "Informe o título" e não segue. O botão Enviar não fica desabilitado pelo campo vazio: o clique mostra o aviso e diz ao voluntário o que falta (botão cinza sem motivo foi apontado na revisão).
 - Trocar a categoria depois de digitar: **o texto fica**, só rótulo e placeholder mudam (um estado único). Quem corrige a categoria não perde o que digitou.
 - `createRascunho` (linhas 94-100) passa a mandar `titulo: titulo.trim()`.
 - "Enviar outro áudio" (linhas 153-159) também limpa `titulo`.
@@ -91,7 +91,7 @@ O inverso (Convex antes) deixa a janela do tamanho do build da Vercel (minutos).
 ## Critérios de Verificação
 - [ ] Os testes do arquivo passam, incluindo os 5 casos novos.
 - [ ] A 390px: campo logo abaixo de Categoria, rótulo "Passagem bíblica" no sermão e "Título" nos demais, sem rolagem horizontal, botão com 44px.
-- [ ] Com o campo vazio ou só com espaços, o botão Enviar fica desabilitado e nenhuma compressão começa.
+- [ ] Com o campo vazio ou só com espaços, o clique em Enviar mostra "Informe a passagem bíblica" (ou "Informe o título") e nenhuma compressão começa.
 - [ ] Trocar a categoria mantém o texto digitado e troca o rótulo.
 - [ ] Envio de sermão em prod (após o deploy): rascunho com `titulo` e `textoBase` iguais ao texto; envio de palestra: só `titulo`.
 - [ ] Chamada direta a `createRascunho` sem `titulo`, com `titulo` vazio ou com 121 caracteres é recusada.
