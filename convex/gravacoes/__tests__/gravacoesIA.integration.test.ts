@@ -154,13 +154,24 @@ describe("gravacoesIA (campos pesados separados)", () => {
 
 describe("/subir-audio publica direto sem processamento", () => {
   const AUDIO_URL = "https://cdn.yhc.com.br/gravacoes-audio/x.mp3";
+  // Relogio fixo (12h em Sao Paulo): o teste nao depende de quando nem de onde roda
+  const AGORA = "2026-12-02T15:00:00Z";
+  const HOJE = "2026-12-02";
+  const AMANHA = "2026-12-03";
 
-  // Stub do token de teste, como em producao o token vem de AUDIO_UPLOAD_TOKEN
-  async function comToken(fn: (t: ReturnType<typeof convexTest>) => Promise<void>) {
+  // Stub do token de teste, como em producao o token vem de AUDIO_UPLOAD_TOKEN.
+  // So o Date e simulado; os timers reais continuam (o convex-test usa setTimeout).
+  async function comToken(
+    fn: (t: ReturnType<typeof convexTest>) => Promise<void>,
+    agora: string = AGORA,
+  ) {
     vi.stubEnv("AUDIO_UPLOAD_TOKEN", "token-de-teste");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(agora));
     try {
       await fn(convexTest(schema, modules));
     } finally {
+      vi.useRealTimers();
       vi.unstubAllEnvs();
     }
   }
@@ -176,6 +187,7 @@ describe("/subir-audio publica direto sem processamento", () => {
         tipo: "SERMAO",
         audioUrl: AUDIO_URL,
         titulo: "  Romanos 8:28-30  ",
+        data: HOJE,
         nome: "Fulano",
         observacao: "Culto de domingo",
       });
@@ -209,6 +221,7 @@ describe("/subir-audio publica direto sem processamento", () => {
         tipo: "PALESTRA",
         audioUrl: AUDIO_URL,
         titulo: "Estudo sobre oracao",
+        data: HOJE,
       });
 
       await t.run(async (ctx) => {
@@ -228,6 +241,7 @@ describe("/subir-audio publica direto sem processamento", () => {
           tipo: "SERMAO",
           audioUrl: AUDIO_URL,
           titulo: "",
+          data: HOJE,
         }),
       ).rejects.toThrow("Informe a passagem bíblica");
       await expect(
@@ -236,6 +250,7 @@ describe("/subir-audio publica direto sem processamento", () => {
           tipo: "PALESTRA",
           audioUrl: AUDIO_URL,
           titulo: "   ",
+          data: HOJE,
         }),
       ).rejects.toThrow("Informe o título");
       expect(await totalGravacoes(t)).toBe(0);
@@ -250,6 +265,7 @@ describe("/subir-audio publica direto sem processamento", () => {
           tipo: "OUTRO",
           audioUrl: AUDIO_URL,
           titulo: "a".repeat(121),
+          data: HOJE,
         }),
       ).rejects.toThrow("Texto muito longo");
       expect(await totalGravacoes(t)).toBe(0);
@@ -260,6 +276,7 @@ describe("/subir-audio publica direto sem processamento", () => {
         tipo: "OUTRO",
         audioUrl: AUDIO_URL,
         titulo: limite,
+        data: HOJE,
       });
       await t.run(async (ctx) => {
         expect((await ctx.db.get(id))!.titulo).toBe(limite);
@@ -275,6 +292,7 @@ describe("/subir-audio publica direto sem processamento", () => {
           tipo: "SERMAO",
           audioUrl: AUDIO_URL,
           titulo: "Romanos 8:28-30",
+          data: HOJE,
         }),
       ).rejects.toThrow("Link invalido ou expirado");
       expect(await totalGravacoes(t)).toBe(0);
@@ -289,6 +307,82 @@ describe("/subir-audio publica direto sem processamento", () => {
           tipo: "SERMAO",
           audioUrl: AUDIO_URL,
           titulo: "",
+          data: HOJE,
+        }),
+      ).rejects.toThrow("Link invalido ou expirado");
+      expect(await totalGravacoes(t)).toBe(0);
+    });
+  });
+
+  it("grava a data escolhida pelo voluntario, nao a de hoje", async () => {
+    await comToken(async (t) => {
+      const { id } = await t.mutation(api.gravacoes.publicUpload.create, {
+        token: "token-de-teste",
+        tipo: "SERMAO",
+        audioUrl: AUDIO_URL,
+        titulo: "Romanos 8:28-30",
+        data: "2026-11-29",
+      });
+      await t.run(async (ctx) => {
+        expect((await ctx.db.get(id))!.data).toBe("2026-11-29");
+      });
+    });
+  });
+
+  it("aceita a data de hoje em Sao Paulo, mesmo que em UTC ja seja o dia seguinte", async () => {
+    // 23h30 de 02/12 em Sao Paulo = 02h30 de 03/12 em UTC
+    await comToken(
+      async (t) => {
+        const { id } = await t.mutation(api.gravacoes.publicUpload.create, {
+          token: "token-de-teste",
+          tipo: "OUTRO",
+          audioUrl: AUDIO_URL,
+          titulo: "Culto de domingo",
+          data: HOJE,
+        });
+        await t.run(async (ctx) => {
+          expect((await ctx.db.get(id))!.data).toBe(HOJE);
+        });
+        await expect(
+          t.mutation(api.gravacoes.publicUpload.create, {
+            token: "token-de-teste",
+            tipo: "OUTRO",
+            audioUrl: AUDIO_URL,
+            titulo: "Culto de domingo",
+            data: AMANHA,
+          }),
+        ).rejects.toThrow("Data inválida");
+      },
+      "2026-12-03T02:30:00Z",
+    );
+  });
+
+  it("data inexistente, fora do formato ou futura e recusada e nada e criado", async () => {
+    await comToken(async (t) => {
+      for (const data of ["2026-02-30", "30/11/2026", "", AMANHA]) {
+        await expect(
+          t.mutation(api.gravacoes.publicUpload.create, {
+            token: "token-de-teste",
+            tipo: "SERMAO",
+            audioUrl: AUDIO_URL,
+            titulo: "Romanos 8:28-30",
+            data,
+          }),
+        ).rejects.toThrow("Data inválida");
+      }
+      expect(await totalGravacoes(t)).toBe(0);
+    });
+  });
+
+  it("token errado com data invalida recusa pelo token, sem revelar a regra da data", async () => {
+    await comToken(async (t) => {
+      await expect(
+        t.mutation(api.gravacoes.publicUpload.create, {
+          token: "outro-token",
+          tipo: "SERMAO",
+          audioUrl: AUDIO_URL,
+          titulo: "Romanos 8:28-30",
+          data: "2026-02-30",
         }),
       ).rejects.toThrow("Link invalido ou expirado");
       expect(await totalGravacoes(t)).toBe(0);

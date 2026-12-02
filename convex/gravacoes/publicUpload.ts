@@ -29,6 +29,23 @@ function hojeBR(): { iso: string } {
   return { iso: `${y}-${m}-${d}` };
 }
 
+// true se for "YYYY-MM-DD" e a data existir no calendario (mes e dia reais).
+// Mesma regra de dataISOValida (features/gravacoes/lib/rascunho.ts); convex nao
+// importa de features/.
+function dataISOValida(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const ano = Number(m[1]);
+  const mes = Number(m[2]);
+  const dia = Number(m[3]);
+  const d = new Date(Date.UTC(ano, mes - 1, dia));
+  return (
+    d.getUTCFullYear() === ano &&
+    d.getUTCMonth() === mes - 1 &&
+    d.getUTCDate() === dia
+  );
+}
+
 // Valida o token sem expor nada — usado pela pagina /subir-audio para decidir se
 // mostra o formulario ou um aviso de link invalido.
 export const checkToken = query({
@@ -40,7 +57,8 @@ export const checkToken = query({
 
 // Cria a gravacao ja PUBLICADA (decisao do Andre, 02/12/2026: sem IA, nao ha o
 // que revisar antes). A compressao ja aconteceu no browser (useAudioCompressor)
-// antes do upload. Quem tem o link publica para os membros.
+// antes do upload. Quem tem o link publica para os membros. A data do culto vem
+// do voluntario (a tela ja a preenche com a de hoje); nao pode ser futura.
 export const create = mutation({
   args: {
     token: v.string(),
@@ -48,6 +66,8 @@ export const create = mutation({
     audioUrl: v.string(),
     // Passagem biblica (SERMAO) ou titulo (demais tipos); obrigatorio
     titulo: v.string(),
+    // Data do culto (yyyy-MM-dd); nao pode ser posterior a hoje em Sao Paulo
+    data: v.string(),
     nome: v.optional(v.string()),
     observacao: v.optional(v.string()),
   },
@@ -71,7 +91,11 @@ export const create = mutation({
       throw new Error(`Texto muito longo (máximo de ${TITULO_MAX} caracteres)`);
     }
 
-    const { iso } = hojeBR();
+    const { iso: hoje } = hojeBR();
+    if (!dataISOValida(args.data) || args.data > hoje) {
+      throw new Error("Data inválida");
+    }
+
     const enviadoPor = args.nome?.trim();
     const obs = args.observacao?.trim();
     const descricaoPartes = [
@@ -84,7 +108,7 @@ export const create = mutation({
       // No sermao o texto digitado e a passagem; textoBase alimenta filtro e busca
       ...(args.tipo === "SERMAO" ? { textoBase: titulo } : {}),
       tipo: args.tipo,
-      data: iso,
+      data: args.data,
       audioUrl: args.audioUrl,
       status: "PUBLICADO",
       descricao: descricaoPartes.join(". "),

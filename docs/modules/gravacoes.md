@@ -210,7 +210,7 @@ Depois de criar em `nova`, a tela vai para `/gravacoes/[id]/admin` com o toast "
 
 ### `/subir-audio` (voluntarios)
 
-Sem login, com token (`publicUpload.create`): o voluntario informa a passagem biblica (sermao, vira titulo e `textoBase`) ou o titulo (demais tipos), obrigatorio, ate 120 caracteres. Cria ja PUBLICADO (desde 12/2026, #390), com a descricao "Enviado por ..." e log `CREATE` sem autor de origem "link público de envio".
+Sem login, com token (`publicUpload.create`): o voluntario informa a passagem biblica (sermao, vira titulo e `textoBase`) ou o titulo (demais tipos), obrigatorio, ate 120 caracteres, e a data do culto (a tela ja a preenche com a de hoje; o servidor recusa data inexistente ou posterior a hoje em Sao Paulo, com "Data inválida"). Cria ja PUBLICADO (desde 12/2026, #390), com a descricao "Enviado por ..." e log `CREATE` sem autor de origem "link público de envio".
 
 ### Trecho do sermao
 

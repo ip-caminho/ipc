@@ -10,6 +10,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { DatePickerBR } from "@/shared/components/ui/date-picker-br";
 import {
   Select,
   SelectContent,
@@ -25,6 +26,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { CheckCircle2, Loader2, UploadCloud } from "lucide-react";
+import { dataISOValida, hojeLocalISO } from "@features/gravacoes/lib/rascunho";
 
 const TIPOS = [
   { value: "SERMAO", label: "Sermão / Pregação" },
@@ -45,6 +47,7 @@ export function SubirAudioForm() {
   const [file, setFile] = useState<File | null>(null);
   const [tipo, setTipo] = useState<string>("SERMAO");
   const [titulo, setTitulo] = useState("");
+  const [data, setData] = useState(hojeLocalISO);
   const [nome, setNome] = useState("");
   const [observacao, setObservacao] = useState("");
   const [step, setStep] = useState<"idle" | "comprimindo" | "enviando" | "ok">("idle");
@@ -53,6 +56,8 @@ export function SubirAudioForm() {
 
   const busy = step === "comprimindo" || step === "enviando" || isCompressing;
   const isSermao = tipo === "SERMAO";
+  // Calculado a cada render: aba aberta atravessando a meia-noite nao trava em ontem
+  const hoje = hojeLocalISO();
 
   // Aceita arquivo do drop ou do seletor — exige tipo de audio
   function aceitarArquivo(f: File | undefined | null) {
@@ -73,6 +78,10 @@ export function SubirAudioForm() {
     // Valida antes de comprimir: comprimir e subir é a parte demorada
     if (!titulo.trim()) {
       toast.error(isSermao ? "Informe a passagem bíblica" : "Informe o título");
+      return;
+    }
+    if (!dataISOValida(data) || data > hojeLocalISO()) {
+      toast.error("Informe uma data válida");
       return;
     }
     try {
@@ -103,6 +112,7 @@ export function SubirAudioForm() {
         tipo: tipo as (typeof TIPOS)[number]["value"],
         audioUrl: publicUrl,
         titulo: titulo.trim(),
+        data,
         nome: nome.trim() || undefined,
         observacao: observacao.trim() || undefined,
       });
@@ -164,6 +174,7 @@ export function SubirAudioForm() {
                 setObservacao("");
                 setTipo("SERMAO");
                 setTitulo("");
+                setData(hojeLocalISO());
                 setStep("idle");
               }}
             >
@@ -264,6 +275,18 @@ export function SubirAudioForm() {
                 onChange={(e) => setTitulo(e.target.value)}
                 placeholder={isSermao ? "Ex.: Romanos 8:28-30" : "Ex.: Estudo sobre oração"}
                 className="text-base md:text-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="data">Data</Label>
+              <DatePickerBR
+                id="data"
+                value={data}
+                onChange={setData}
+                max={hoje}
+                disabled={busy}
+                className="text-base"
               />
             </div>
 
