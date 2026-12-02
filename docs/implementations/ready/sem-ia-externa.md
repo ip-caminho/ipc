@@ -137,7 +137,7 @@ Decisões de desenho:
 | `docs/architecture/modular-monolith.md` | Saem `_shared/llm/` (`:39`, `:125`, coluna `llm/` em `:335`), "pipeline IA" (`:41`, `:132`), `aiAction.ts` e `ai.ts` (`:112-113`) |
 | `docs/plano-deploy-producao.md` | `:26-27`: saem as chaves de IA |
 
-Não mexer: PRDs antigos em `docs/implementations/ready/`. `not-started/confirmar-eventos-avisos-ia.md` e `not-started/gravacao-video.md` dependem da IA; o André decide se arquiva (junto com #96, #253, #257).
+Não mexer: PRDs antigos em `docs/implementations/ready/`. `not-started/confirmar-eventos-avisos-ia.md` e `not-started/gravacao-video.md` dependiam da IA e saíram junto com este PR (decisão do André em 02/12/2026); #96, #253 e #257 foram fechadas.
 
 ## Testes
 
