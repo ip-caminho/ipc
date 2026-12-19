@@ -26,32 +26,30 @@ async function estadoDoLimite(ctx: MutationCtx, identifier: string) {
   return { limite, tentativasRestantes };
 }
 
-/** Verdadeiro quando a conta esgotou as tentativas erradas da hora. */
-export const estaBloqueada = internalMutation({
+/**
+ * Confere o limite e já consome uma tentativa numa operação só (a mutation é
+ * serializada, então tentativas paralelas não passam todas juntas). Devolve
+ * false quando a conta esgotou as tentativas da hora. Chamada antes de
+ * conferir a senha; o acerto devolve a tentativa com `zerar`.
+ */
+export const reservarTentativa = internalMutation({
   args: { accountId: v.id("authAccounts") },
   handler: async (ctx, { accountId }) => {
     const estado = await estadoDoLimite(ctx, accountId);
-    return estado !== null && estado.tentativasRestantes < 1;
-  },
-});
-
-/** Consome uma tentativa depois de uma senha errada. */
-export const registrarFalha = internalMutation({
-  args: { accountId: v.id("authAccounts") },
-  handler: async (ctx, { accountId }) => {
-    const estado = await estadoDoLimite(ctx, accountId);
-    if (estado !== null) {
-      await ctx.db.patch(estado.limite._id, {
-        attemptsLeft: estado.tentativasRestantes - 1,
-        lastAttemptTime: Date.now(),
-      });
-    } else {
+    if (estado === null) {
       await ctx.db.insert("authRateLimits", {
         identifier: accountId,
         attemptsLeft: MAX_TENTATIVAS_POR_HORA - 1,
         lastAttemptTime: Date.now(),
       });
+      return true;
     }
+    if (estado.tentativasRestantes < 1) return false;
+    await ctx.db.patch(estado.limite._id, {
+      attemptsLeft: estado.tentativasRestantes - 1,
+      lastAttemptTime: Date.now(),
+    });
+    return true;
   },
 });
 

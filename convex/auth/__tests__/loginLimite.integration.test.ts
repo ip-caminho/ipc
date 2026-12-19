@@ -18,22 +18,32 @@ async function seedConta(t: ReturnType<typeof convexTest>) {
 }
 
 describe("limite de tentativas de login", () => {
-  it("bloqueia depois de esgotar as tentativas e libera ao zerar", async () => {
+  it("bloqueia na 11a tentativa, sem deixar o contador negativo, e libera ao zerar", async () => {
     const t = convexTest(schema, modules);
     const accountId = await seedConta(t);
 
-    expect(await t.mutation(internal.auth.loginLimite.estaBloqueada, { accountId })).toBe(false);
-    for (let i = 0; i < MAX_TENTATIVAS_POR_HORA - 1; i++) {
-      await t.mutation(internal.auth.loginLimite.registrarFalha, { accountId });
+    for (let i = 0; i < MAX_TENTATIVAS_POR_HORA; i++) {
+      expect(await t.mutation(internal.auth.loginLimite.reservarTentativa, { accountId })).toBe(true);
     }
-    expect(await t.mutation(internal.auth.loginLimite.estaBloqueada, { accountId })).toBe(false);
-    await t.mutation(internal.auth.loginLimite.registrarFalha, { accountId });
-    expect(await t.mutation(internal.auth.loginLimite.estaBloqueada, { accountId })).toBe(true);
+    expect(await t.mutation(internal.auth.loginLimite.reservarTentativa, { accountId })).toBe(false);
+    expect(await t.mutation(internal.auth.loginLimite.reservarTentativa, { accountId })).toBe(false);
+    const [estado] = await t.run((ctx) => ctx.db.query("authRateLimits").collect());
+    expect(estado.attemptsLeft).toBeGreaterThanOrEqual(0);
 
     await t.mutation(internal.auth.loginLimite.zerar, { accountId });
-    expect(await t.mutation(internal.auth.loginLimite.estaBloqueada, { accountId })).toBe(false);
-    const restantes = await t.run((ctx) => ctx.db.query("authRateLimits").collect());
-    expect(restantes).toHaveLength(0);
+    expect(await t.run((ctx) => ctx.db.query("authRateLimits").collect())).toHaveLength(0);
+    expect(await t.mutation(internal.auth.loginLimite.reservarTentativa, { accountId })).toBe(true);
+  });
+
+  it("tentativas paralelas nao passam do limite", async () => {
+    const t = convexTest(schema, modules);
+    const accountId = await seedConta(t);
+    const res = await Promise.all(
+      Array.from({ length: MAX_TENTATIVAS_POR_HORA + 5 }, () =>
+        t.mutation(internal.auth.loginLimite.reservarTentativa, { accountId }),
+      ),
+    );
+    expect(res.filter(Boolean)).toHaveLength(MAX_TENTATIVAS_POR_HORA);
   });
 
   it("recarrega as tentativas com o passar do tempo", async () => {
@@ -47,6 +57,6 @@ describe("limite de tentativas de login", () => {
       }),
     );
     // 20 min recarregam ~3,3 tentativas
-    expect(await t.mutation(internal.auth.loginLimite.estaBloqueada, { accountId })).toBe(false);
+    expect(await t.mutation(internal.auth.loginLimite.reservarTentativa, { accountId })).toBe(true);
   });
 });

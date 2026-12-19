@@ -1,10 +1,9 @@
 import { convexTest } from "convex-test";
 import { describe, it, expect } from "vitest";
 import { Scrypt } from "lucia";
-import { getFunctionName } from "convex/server";
+import { getFunctionName, makeFunctionReference } from "convex/server";
 import schema from "../../schema";
 import { modules } from "../../test.setup";
-import { internal } from "../../_generated/api";
 
 // O authorize do signIn confere a senha na action: aqui o ctx é simulado
 // (auth:store devolve a conta, as mutations de limite rodam no convex-test).
@@ -38,12 +37,9 @@ async function montar(senha: string) {
         });
       }
       const nome = getFunctionName(ref as never);
-      const mapa: Record<string, unknown> = {
-        "auth/loginLimite:estaBloqueada": internal.auth.loginLimite.estaBloqueada,
-        "auth/loginLimite:registrarFalha": internal.auth.loginLimite.registrarFalha,
-        "auth/loginLimite:zerar": internal.auth.loginLimite.zerar,
-      };
-      return t.mutation(mapa[nome] as never, args as never);
+      // Referência por string evita TS2589 (árvore `internal` profunda)
+      const destino = makeFunctionReference<"mutation", Record<string, unknown>>(nome);
+      return t.mutation(destino, args);
     },
   };
   return { t, ctx, accountId, userId };
