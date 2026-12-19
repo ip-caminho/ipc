@@ -1,4 +1,5 @@
 import { invalidateSessions, modifyAccountCredentials } from "@convex-dev/auth/server";
+import { hashSenha } from "../auth/senha";
 import { v } from "convex/values";
 import { makeFunctionReference } from "convex/server";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -278,12 +279,15 @@ export const redefinirSenha = action({
       return { status: "senha_invalida" };
     }
 
+    // Hash na action (Scrypt estoura 1 s dentro da mutation da biblioteca)
+    const hash = await hashSenha(novaSenha);
+
     const conta = await ctx.runMutation(refConsumirToken, { token });
     if (!conta) return { status: "expirado" };
 
     await modifyAccountCredentials(ctx, {
       provider: "password",
-      account: { id: conta.loginId, secret: novaSenha },
+      account: { id: conta.loginId, secret: hash },
     });
     await ctx.runMutation(refRegistrarTrocaSenha, {
       userId: conta.userId,

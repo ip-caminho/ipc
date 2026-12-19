@@ -1,5 +1,6 @@
 import { convexTest } from "convex-test";
 import { describe, it, expect } from "vitest";
+import { Scrypt } from "lucia";
 import { api, internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules } from "../../test.setup";
@@ -342,6 +343,8 @@ describe("recuperarSenha — redefinirSenha", () => {
       const conta = await ctx.db.get(contaId!);
       expect(conta?.secret).toBeTruthy();
       expect(conta?.secret).not.toBe("hash-antigo");
+      // Hash Scrypt valido (gerado na action), nao a senha em texto puro
+      expect(await new Scrypt().verify(conta?.secret as string, "senha-boa-123")).toBe(true);
       expect(await ctx.db.query("authSessions").collect()).toHaveLength(0);
       expect(await ctx.db.query("authRateLimits").collect()).toHaveLength(0);
       const logs = await ctx.db.query("auditLogs").collect();
