@@ -40,14 +40,13 @@ type CtxAction = Pick<ActionCtx, "runAction">;
 export const hashSenha = (ctx: CtxAction, senha: string): Promise<string> =>
   ctx.runAction(refHashSenhaNode, { senha });
 
-/** Confere a senha contra o hash; hash malformado conta como senha errada. */
-export async function verificarSenha(ctx: CtxAction, senha: string, hash: string) {
-  try {
-    return await ctx.runAction(refVerificarSenhaNode, { senha, hash });
-  } catch {
-    return false;
-  }
-}
+/**
+ * Confere a senha contra o hash; hash malformado conta como senha errada
+ * (tratado em verificarSenhaNode). Falha de infraestrutura sobe como erro,
+ * para aparecer no log em vez de virar "senha incorreta".
+ */
+export const verificarSenha = (ctx: CtxAction, senha: string, hash: string): Promise<boolean> =>
+  ctx.runAction(refVerificarSenhaNode, { senha, hash });
 
 /** Mesma regra mínima da biblioteca (validateDefaultPasswordRequirements). */
 export function validarSenha(senha: string | undefined): asserts senha is string {
