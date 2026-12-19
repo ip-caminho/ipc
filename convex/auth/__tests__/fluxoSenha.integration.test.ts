@@ -35,7 +35,10 @@ describe("provider sobrescrito", () => {
 
   it("crypto devolve o hash recebido e nunca confere senha", async () => {
     const { crypto } = (passwordProvider as unknown as { options: typeof opcoesBase }).options;
-    expect(await crypto.hashSecret("hash-pronto")).toBe("hash-pronto");
+    const hash = `${"a".repeat(32)}:${"b".repeat(128)}`;
+    expect(await crypto.hashSecret(hash)).toBe(hash);
+    // Senha em texto puro nunca é gravada
+    await expect(crypto.hashSecret("senha-crua-123")).rejects.toThrow();
     expect(await crypto.verifySecret("x", "x")).toBe(false);
   });
 });

@@ -93,7 +93,13 @@ export const authorize: OpcoesInternasPassword["authorize"] = async (params, ctx
  * existente, que a página de ativação trata caindo para signIn.
  */
 const crypto: OpcoesInternasPassword["crypto"] = {
-  hashSecret: async (hashPronto) => hashPronto,
+  hashSecret: async (hashPronto) => {
+    // Defesa: recusa senha em texto puro, para nunca gravá-la sem hash
+    if (!/^[0-9a-f]{32}:[0-9a-f]{128}$/.test(hashPronto)) {
+      throw new Error("Esperado hash Scrypt pronto");
+    }
+    return hashPronto;
+  },
   verifySecret: async () => false,
 };
 

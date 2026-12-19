@@ -27,6 +27,7 @@ import type * as ausencias_queries from "../ausencias/queries.js";
 import type * as auth from "../auth.js";
 import type * as auth_auth from "../auth/auth.js";
 import type * as auth_loginLimite from "../auth/loginLimite.js";
+import type * as auth_senha from "../auth/senha.js";
 import type * as avisos_mutations from "../avisos/mutations.js";
 import type * as avisos_queries from "../avisos/queries.js";
 import type * as biblioteca_categorias from "../biblioteca/categorias.js";
@@ -196,6 +197,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   "auth/auth": typeof auth_auth;
   "auth/loginLimite": typeof auth_loginLimite;
+  "auth/senha": typeof auth_senha;
   "avisos/mutations": typeof avisos_mutations;
   "avisos/queries": typeof avisos_queries;
   "biblioteca/categorias": typeof biblioteca_categorias;
