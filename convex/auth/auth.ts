@@ -42,7 +42,7 @@ export const authorize: OpcoesInternasPassword["authorize"] = async (params, ctx
     const { user } = await createAccount(ctx, {
       provider: "password",
       // Hash pronto: o crypto abaixo grava o secret como veio
-      account: { id: email, secret: await hashSenha(password) },
+      account: { id: email, secret: await hashSenha(ctx, password) },
       profile: { email },
       shouldLinkViaEmail: false,
       shouldLinkViaPhone: false,
@@ -76,7 +76,7 @@ export const authorize: OpcoesInternasPassword["authorize"] = async (params, ctx
   });
   if (!liberada) throw new Error("Invalid credentials");
 
-  if (!(await verificarSenha(password, (account.secret as string | undefined) ?? ""))) {
+  if (!(await verificarSenha(ctx, password, (account.secret as string | undefined) ?? ""))) {
     throw new Error("Invalid credentials");
   }
   await ctx.runMutation(refZerarLimite, { accountId: account._id });

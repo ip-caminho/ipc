@@ -21,6 +21,13 @@ async function montar(senha: string) {
     return { accountId, userId };
   });
   const ctx = {
+    // As internalActions "use node" de senha rodam no convex-test
+    runAction: async (ref: unknown, args: Record<string, unknown>) => {
+      const destino = makeFunctionReference<"action", Record<string, unknown>>(
+        getFunctionName(ref as never),
+      );
+      return t.action(destino, args);
+    },
     runMutation: async (ref: unknown, args: Record<string, unknown>) => {
       if (ref === "auth:store") {
         const a = (args.args as { account: { id: string; secret?: string } }).account;

@@ -1,4 +1,6 @@
 import { Password } from "@convex-dev/auth/providers/Password";
+import { makeFunctionReference } from "convex/server";
+import type { ActionCtx } from "../_generated/server";
 
 // Scrypt do mesmo formato que a biblioteca usa (lucia), para que as senhas
 // já gravadas continuem valendo. Fica fora de auth.ts para poder ser
@@ -22,13 +24,26 @@ export const opcoesBase = (
   passwordBase as unknown as { options: OpcoesInternasPassword }
 ).options;
 
-/** Gera o hash Scrypt (rodar sempre em action: na mutation estoura 1 s). */
-export const hashSenha = (senha: string) => opcoesBase.crypto.hashSecret(senha);
+// Referências por string: evita TS2589 (profundidade da árvore `internal`).
+const refHashSenhaNode = makeFunctionReference<"action", { senha: string }, string>(
+  "auth/senhaNode:hashSenhaNode",
+);
+const refVerificarSenhaNode = makeFunctionReference<
+  "action",
+  { senha: string; hash: string },
+  boolean
+>("auth/senhaNode:verificarSenhaNode");
+
+type CtxAction = Pick<ActionCtx, "runAction">;
+
+/** Gera o hash Scrypt nativo (Node) numa action; o JS puro leva ~15 s. */
+export const hashSenha = (ctx: CtxAction, senha: string): Promise<string> =>
+  ctx.runAction(refHashSenhaNode, { senha });
 
 /** Confere a senha contra o hash; hash malformado conta como senha errada. */
-export async function verificarSenha(senha: string, hash: string) {
+export async function verificarSenha(ctx: CtxAction, senha: string, hash: string) {
   try {
-    return await opcoesBase.crypto.verifySecret(senha, hash);
+    return await ctx.runAction(refVerificarSenhaNode, { senha, hash });
   } catch {
     return false;
   }

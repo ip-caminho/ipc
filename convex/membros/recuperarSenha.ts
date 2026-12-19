@@ -280,7 +280,7 @@ export const redefinirSenha = action({
     }
 
     // Hash na action (Scrypt estoura 1 s dentro da mutation da biblioteca)
-    const hash = await hashSenha(novaSenha);
+    const hash = await hashSenha(ctx, novaSenha);
 
     const conta = await ctx.runMutation(refConsumirToken, { token });
     if (!conta) return { status: "expirado" };
