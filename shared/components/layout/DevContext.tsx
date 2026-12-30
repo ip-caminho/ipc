@@ -1291,12 +1291,14 @@ const CONTEXT_MAP: Record<string, PageContext> = {
     ],
     componentes: [
       "PageHeader",
+      "Botao 'Ouvir sermão no YouTube' (link externo, PermissionGate gravacoes:read)",
       "ContinueListeningCard",
       "RecentByTipo (Pregacoes / Estudos / Palestras) + AudioListItem",
       "SectionLabel (reuso do dashboard)",
     ],
     notas: [
       "Hub de consumo: 3 secoes de gravacoes recentes por tipo (SERMAO, ESTUDO_BIBLICO, PALESTRA)",
+      "Botao do YouTube abre o canal em nova aba (constante CANAL_YOUTUBE_URL na pagina)",
       "Continuar ouvindo so aparece com progresso entre 5% e 95%",
       "listRecentesByTipo limita e enriquece no servidor (so pregador) p/ evitar N+1 da list generica",
       "Cada RecentByTipo so renderiza com permissao gravacoes:read e se houver itens",
